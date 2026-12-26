@@ -2444,7 +2444,7 @@ function plough(m){s.got.add(m.id);const p=1000*two();s.score+=p;s.idle=0;pop('S
 function grab(b){s.got.add(b.id);s.idle=0;puff(14);[660,880,1100].forEach((f,i)=>setTimeout(()=>tone(f,f*1.2,.12,.1,'triangle'),i*60));
   if(b.kind==='gift'){s.gifts++;const p=pick([500,500,1000,2500])*two();s.score+=p;pop('Gift!','+'+p.toLocaleString())}
   else if(b.kind==='star'){s.dbl=10;pop('Double points!','10 seconds')}else if(b.kind==='magnet'){s.mag=12;pop('Coin magnet!','12 seconds')}
-  else if(b.kind==='cane'){s.cane=8;pop('Smash mode!','Go through anything but rails')}
+  else if(b.kind==='cane'){s.cane=8;pop('Smash mode!','Go through anything but rails and Santa')}
   else if(!vs&&s.lives<5){s.lives++;pop('Hot cocoa!','Extra life')}else{s.score+=5000;pop('Hot cocoa!','+5,000')}}
 // A tap jumps to a rail if you're close beside it, or if you tapped right by it on the screen.
 function railFor(p){if(s.st==='jump')return null;
@@ -2474,8 +2474,8 @@ function clearWay(dt){
   for(let j=i-1;j<=i+2;j++)for(const m of menOf(j)){if(s.got.has(m.id)||m.z<s.z-5)continue;
     if(z&&m.z>z-10&&m.z<z+s.vz*1.05+4){const w=m.kind==='peng'?Math.min(m.A,1.1):0,c=m.u+(m.goal||0);if(Math.abs(c-u)<2.9+w){if(m.kind==='peng')m.A=Math.min(m.A,1.1);const first=c>=u?1:-1;let best=null;for(const q of[first,-first]){const at=u+q*(3.1+w);if(Math.abs(at)<10&&!railNear(at,m.z,1.5)){best=at;break}}if(best===null)best=u+(u>0?-1:1)*(3.1+w);m.goal=best-m.u}}
     if(m.goal!==undefined)m.dx=(m.dx||0)+(m.goal-(m.dx||0))*Math.min(1,dt*7)}}
-// Santa has presents for anyone who bumps into him.
-function presents(){const n=5+Math.floor(rnd(s.santa.i+.5)*6),p=n*2000;s.score+=p;s.gifts+=n;s.idle=0;pop('Merry Christmas!',n+' presents  +'+p.toLocaleString());popT=2.6;blast({id:'x0_0',z:s.z+3,u:s.x-mid(s.z),y:s.y+2},'gifts');fanfare();bells()}
+// Crashing into Santa still costs you, but you steal some of his presents.
+function presents(){const n=5+Math.floor(rnd(s.santa.i+.5)*6),p=n*2000;s.score+=p;s.gifts+=n;smash({id:'santa'+s.santa.i,kind:'santa',z:s.z,u:s.x-mid(s.z),y:s.y});pop('Ho ho NO!','You stole '+n+' presents  +'+p.toLocaleString());popT=2.6;blast({id:'x0_0',z:s.z+3,u:s.x-mid(s.z),y:s.y+2},'gifts');bells()}
 function step(dt){
   if(s.st==='crash'){fork();s.crash-=dt;s.vz*=1-dt*1.5;s.z+=s.vz*dt;s.y=base(s.x,s.z);if(s.crash<=0){if(s.lives<=0)return over();
       let z=s.z+4;for(const f of near(z))for(const k of f.k)if(z>k.z-14&&z<k.z+k.L+2)z=k.z+k.L+45;let u0=0;for(const f of near(z+8))for(const q of f.r)if(z>q.z0-30&&z<q.z1+2)u0=Math.max(u0,q.u+3.6);s.z=z;s.x=mid(z)+Math.min(8,u0);s.y=base(s.x,z);Object.assign(s,{st:'snow',vz:17,vx:0,vy:-tilt(z)*17,pitch:gp(),yaw:0,safe:1.5,boom:0})}return}
@@ -2524,7 +2524,7 @@ function step(dt){
 // Santa comes up the hill, or through the air, straight at you. He follows you until the last moment.
 const TEAM=[0,2.4,4.8,7.2,10.6]; // Rudolph, three pairs, then the sleigh
 function sleigh(dt){
-  if(!s.santa){const i=Math.floor((s.z+55-95)/110);if(santaAt(i)&&s.sdone<i&&s.z<95+i*110+20){const lap=(i-SANTA)/8;s.santa={i,lap,z:s.z+150,x:mid(s.z+150),y:base(mid(s.z+150),s.z+150)+7,vx:0,h:[],out:0};pop('Santa incoming!','Bump him for presents, dodge him for 100,000');bells()}return}
+  if(!s.santa){const i=Math.floor((s.z+55-95)/110);if(santaAt(i)&&s.sdone<i&&s.z<95+i*110+20){const lap=(i-SANTA)/8;s.santa={i,lap,z:s.z+150,x:mid(s.z+150),y:base(mid(s.z+150),s.z+150)+7,vx:0,h:[],out:0};pop('Santa incoming!','Dodge him for 100,000, or crash and steal presents');bells()}return}
   const q=s.santa;q.z-=(9+q.lap*1.5)*dt;const gap=q.z-s.z;
   if(!q.out){const lock=Math.max(8.5,10.5-q.lap*.7);
     if(gap>lock){const sway=gap>45?3.2*Math.sin(s.t*2.3):0,eta=Math.min(.5,gap/(s.vz+9)),us=s.x-mid(s.z),drift=s.vx-(mid(s.z+.5)-mid(s.z-.5))*s.vz,aim=clamp(us+drift*eta,Math.min(us,-13),Math.max(us,13)),tx=mid(q.z)+aim+sway,lim=13.5+q.lap;q.vx+=(clamp((tx-q.x)*7,-lim,lim)-q.vx)*Math.min(1,10*dt);const ty=base(q.x,q.z)+Math.max(gap>70?6*(gap-70)/80:0,s.y-base(s.x,s.z)-.6);q.y+=clamp(ty-q.y,-26*dt,16*dt)}else{q.vx+=((mid(q.z-1)-mid(q.z))*9-q.vx)*Math.min(1,9*dt);q.y+=clamp(base(q.x,q.z)+Math.max(0,s.y-base(s.x,s.z)-.6)-q.y,-22*dt,7*dt)}
@@ -2532,7 +2532,7 @@ function sleigh(dt){
   q.x+=q.vx*dt;q.h.unshift([q.z,q.x-mid(q.z),q.y-base(q.x,q.z)]);if(q.h.length>400)q.h.pop();
   q.seg=TEAM.map(o=>{const z=q.z+o;let a=q.h[0];for(const h of q.h)if(h[0]<=z)a=h;else break;const x=mid(z)+a[1];return[x,base(x,z)+a[2],z]});
   if(!q.out&&s.st!=='crash'){
-    if(s.safe<=0)for(let k=0;k<5;k++){const[x,y,z]=q.seg[k],len=k===4?1.7:1.1,w=k===4?1.5:k?1.65:1.05;if(Math.abs(z-s.z)<len+.6&&Math.abs(x-s.x)<w&&s.y-y<2.5&&s.y-y>-2.2){q.out=.01;s.sdone=q.i;presents();break}}
+    if(s.safe<=0)for(let k=0;k<5;k++){const[x,y,z]=q.seg[k],len=k===4?1.7:1.1,w=k===4?1.5:k?1.65:1.05;if(Math.abs(z-s.z)<len+.6&&Math.abs(x-s.x)<w&&s.y-y<2.5&&s.y-y>-2.2){q.out=.01;s.sdone=q.i;return presents()}}
     if(s.z>q.seg[4][2]+2.4){q.out=.01;s.sdone=q.i;s.dodged++;if(s.safe<=0){s.score+=100000;pop('Santa dodged!','+100,000');popT=2.6;fanfare();blast({id:'x0_0',z:s.z+4,u:s.x-mid(s.z),y:s.y+3},'gold')}}
   }
   if(q.out>4)s.santa=null}
