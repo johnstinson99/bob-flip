@@ -2380,11 +2380,11 @@ let seed=1;const T=.36,GR=12.5;
 // ---- The hill ----
 const mid0=z=>z<40?0:(1-Math.exp(-(z-40)/80))*(9*Math.sin(z/70)+5*Math.sin(z/31));
 // Junctions. The hill splits in two, one run easier and one harder, and whichever side you're on when they part is yours until the next one.
-// There's a long clear stretch to make up your mind in: the sides drift apart gently and you can cross over until LOCK.
+// A rail leads in, then there's a short clear stretch to make up your mind in: the sides drift apart gently and you can cross over until LOCK.
 const RUNS=[{n:'Green',c:'#2fae5b',pay:1,v:.86,drop:-.08,kick:.82},{n:'Blue',c:'#2b6fe0',pay:1.5,v:1,drop:0,kick:1},{n:'Red',c:'#e23b2e',pay:2,v:1.1,drop:.07,kick:1.1},{n:'Black',c:'#17131f',pay:3,v:1.2,drop:.15,kick:1.2}];
-const CYC=10,SPAN=CYC*110,junc=i=>i>=3&&(i-3)%CYC===0,quiet=i=>junc(i)||junc(i-1)||junc(i-2),JZ=j=>95+(3+CYC*j)*110-60,LOCK=170,FORK=290; // where junction j starts, where you're committed, where the runs have parted
+const CYC=10,SPAN=CYC*110,junc=i=>i>=3&&(i-3)%CYC===0,quiet=junc,JZ=j=>95+(3+CYC*j)*110-65,LOCK=105,FORK=180; // where junction j starts, where you're committed, where the runs have parted
 let path=[]; // the run taken at each junction so far
-const ease3=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},apart=t=>t<=0?0:15*ease3(t/140)+65*ease3((t-150)/140);
+const ease3=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},apart=t=>t<=0?0:15*ease3(t/85)+37*ease3((t-98)/76);
 const PAIRS=[[0,1],[0,2],[1,3],[2,3]],pairAt=(p,j)=>PAIRS[j?p[j-1]:1],side=(p,j)=>p[j]===pairAt(p,j)[0]?.5:-.5; // which two you're offered depends on the run you're on; the easier is on the left
 const midP=(z,p)=>{let m=mid0(z);for(let j=0;j<p.length;j++){const t=z-JZ(j);if(t<=0)break;m+=side(p,j)*apart(t)}return m},mid=z=>midP(z,path);
 const forkAt=z=>{const j=Math.floor((z-JZ(0))/SPAN);return j>=0&&z-JZ(j)<FORK?j:-1};
@@ -2393,7 +2393,7 @@ const gully=a=>a<9?.012*a*a:.97+.5*(a-9);
 const base=(x,z)=>{const j=forkAt(z);let a;if(j<0)a=Math.abs(x-mid(z));else{const m=midP(z,path.slice(0,j)),d=apart(z-JZ(j));a=Math.min(Math.abs(x-m-d/2),Math.abs(x-m+d/2))}return -fall(z)+.5*Math.sin(z/19)+gully(a)};
 const level=i=>{const j=Math.floor((i-3)/CYC);return j<0||path[j]===undefined?1:path[j]},runNow=()=>path.length?RUNS[path[path.length-1]]:null;
 // New trouble arrives in this order: snowmen, Christmas trees, moving penguins, then Santa.
-const TREES=5,PENG=9,SANTA=17,santaAt=i=>i>=SANTA&&(i-SANTA)%CYC===0;
+const TREES=4,PENG=9,SANTA=17,santaAt=i=>i>=SANTA&&(i-SANTA)%CYC===0;
 // Now and then a rail park fills two stretches of the hill.
 const railPark=i=>i>=7&&i%2===1&&!quiet(i)&&!junc(i+1)&&!santaAt(i)&&!santaAt(i+1)&&(i===7||rnd(i+.3)>=.72);
 // Something to hit every 110 m. Each has a lane u across the track.
@@ -2407,6 +2407,7 @@ function feat(i){
     if(i===7||w<.5){R(c-g/2,z,142);R(c+g/2,z,142)} // two long rails side by side
     else if(w<.75){R(c-g,z,120);R(c,z+4,136);R(c+g,z,120)} // three
     else{R(c-g/2,z,58);R(c+g/2,z+40,62,true);R(c-g/2,z+84,58,true)}} // a broken line: hop across before each one ends
+  else if(junc(i+1))R(u*.4,z,24); // a short rail into the junction: a kicker here would throw you past the choice
   else if(i===5||(i%2&&r>=.42)){const g=3.6+.5*rnd(i+.6),n=44+16*rnd(i),c=u*.6;R(c-g/2,z,n);R(c+g/2,z+4,n)}
   else if(i%2)R(u,z,r<.24?60+10*rnd(i):26+20*rnd(i));
   else r<.4?K(u,z,9,2.8,6):r<.7?(K(-3.6,z,8,2.2,5),K(3.6,z,10,3.7,4.5)):K(u,z,11,4,6);
@@ -2414,15 +2415,15 @@ function feat(i){
 const near=z=>{const i=Math.floor((z-95)/110);return[i-1,i,i+1].filter(i=>i>=0).map(feat)};
 const kick=(x,z)=>{let h=0;for(const f of near(z))for(const k of f.k){const d=z-k.z;if(d>=0&&d<=k.L&&Math.abs(x-mid(z)-k.u)<k.w/2)h=Math.max(h,k.H<1?k.H*d/k.L:k.H*(d/k.L)**2)}return h};
 const H=(x,z)=>base(x,z)+kick(x,z),railX=(r,z)=>mid(z)+r.u,railY=(r,z)=>base(railX(r,z),z)+.75;
-const coinsOf=i=>{const f=feat(i),k=f.k[Math.floor(rnd(i+.1)*f.k.length)];return !k?[]: Array.from({length:5},(_,j)=>({id:i*10+j,z:k.z-26+j*5,u:k.u}))};
+const coinsOf=i=>{if(junc(i))return Array.from({length:10},(_,j)=>({id:i*10+j+.5,z:95+i*110-42+j*10,u:0}));const f=feat(i),k=f.k[Math.floor(rnd(i+.1)*f.k.length)];return !k?[]: Array.from({length:5},(_,j)=>({id:i*10+j,z:k.z-26+j*5,u:k.u}))};
 // Obstacles stand between the features, never in the line of a kicker you just left or the coins to the next one.
 const railNear=(u,z,w)=>near(z).some(f=>{const q=f.r.filter(r=>z>r.z0-9&&z<r.z1+9);return q.length&&u>Math.min(...q.map(r=>r.u))-w&&u<Math.max(...q.map(r=>r.u))+w});
-const menOf=i=>{if(i<0||santaAt(i)||santaAt(i+1)||quiet(i)&&!junc(i-2)||junc(i+1))return[];if(memo.has('m'+i))return memo.get('m'+i);const f=feat(i),n=feat(i+1),o=[],
+const menOf=i=>{if(i<0||santaAt(i)||santaAt(i+1)||quiet(i)||junc(i+1))return[];if(memo.has('m'+i))return memo.get('m'+i);const f=feat(i),n=feat(i+1),o=[],
   want=i===TREES?[['tree',4]]:i===PENG?[['peng',3]]:[['snow',i<1?1:Math.min(4,2+Math.floor(i/5))],['tree',i<TREES?0:Math.min(4,1+Math.floor((i-TREES)/4))],['peng',i<PENG?0:Math.min(4,1+Math.floor((i-PENG)/3))]];let id=0;const L=level(i),amount=c=>c?Math.max(1,L===0?Math.ceil(c/2):c+[0,0,1,2][L]):0;
   for(const[kind,c]of want)for(let j=0,most=amount(c);j<most;j++,id++)for(let t=0;t<9;t++){const q=i*7.3+id*1.9+t*.37,d=54+44*rnd(q),u=(rnd(q+.11)-.5)*(kind==='peng'?8:15);if(railNear(u,f.z+d,kind==='peng'?6.6:2.5))continue;if(kind!=='peng'){if(f.k.some(k=>Math.abs(k.u-u)<k.w/2+.9)&&d<92)continue;if(d>72&&n.k.some(k=>Math.abs(k.u-u)<2.4))continue}if(o.some(m=>Math.hypot(m.u-u,m.z-f.z-d)<3.2))continue;
     o.push({id:'m'+i+'_'+id,i,kind,u,z:f.z+d,A:2.2+2.2*rnd(q+.2),w:.5+Math.min(.5,(i-PENG)*.02)+rnd(q+.3)*.25,ph:rnd(q+.4)*6.3});break}memo.set('m'+i,o);return o};
 // Good things to run into. They glow, and nothing dangerous stands beside them.
-const bonusOf=i=>{if(i<0||santaAt(i)||santaAt(i+1)||quiet(i)&&!junc(i-2)||junc(i+1))return[];if(memo.has('b'+i))return memo.get('b'+i);const f=feat(i),o=[],men=menOf(i),v=rnd(i+.77),
+const bonusOf=i=>{if(i<0||santaAt(i)||santaAt(i+1)||quiet(i)||junc(i+1))return[];if(memo.has('b'+i))return memo.get('b'+i);const f=feat(i),o=[],men=menOf(i),v=rnd(i+.77),
   special=i===0?'gift':i===1?'magnet':i===2?'star':i===TREES?'cane':i===7?'cocoa':v<.2?'magnet':v<.4?'star':v<.58&&i>TREES?'cane':v<.68&&i>7?'cocoa':null;
   [special,'gift',rnd(i+.88)<.4?'gift':null].forEach((kind,j)=>{if(kind)for(let t=0;t<12;t++){const q=i*5.1+j*2.7+t*.43,d=50+50*rnd(q),u=(rnd(q+.13)-.5)*12;if(railNear(u,f.z+d,2.2)||men.some(m=>Math.abs(m.z-f.z-d)<5&&Math.abs(m.u-u)<(m.kind==='peng'?m.A+2.2:3))||o.some(b=>Math.hypot(b.u-u,b.z-f.z-d)<5))continue;o.push({id:'b'+i+'_'+j,i,kind,u,z:f.z+d});break}});memo.set('b'+i,o);return o};
 const obsU=m=>(m.dx||0)+(m.kind==='peng'?m.u+m.A*Math.sin(s.t*m.w+m.ph):m.u),SIZE={snow:[1.15,2.3],tree:[1.25,4],peng:[1.05,1.1]};
@@ -2430,13 +2431,16 @@ const obsU=m=>(m.dx||0)+(m.kind==='peng'?m.u+m.A*Math.sin(s.t*m.w+m.ph):m.u),SIZ
 let s,mode='menu',first=true,redo=false;
 try{first=!localStorage.getItem('bobflip-taught')}catch(e){}
 const inp={x:0,y:0,hop:false,taps:[],boost:false,dir:0};
-function fresh(sd){memo.clear();path=[];seed=sd===undefined?Math.random()*1000:sd;s={x:0,y:base(0,5),z:5,vx:0,vy:-7,vz:18,st:'snow',pitch:Math.atan(T),yaw:0,roll:0,wp:0,wy:0,tp:0,tr:0,fp:0,fr:0,wr:0,chain:[],pend:0,air:0,rail:null,grind:0,slide:0,score:0,mult:1,idle:0,lives:3,crash:0,flips:0,rails:0,got:new Set(),boost:0,boom:0,hit:null,t:0,santa:null,sdone:-1,want:null,jt:0,jf:null,said:0,dodged:0,locked:-1,forked:-1,mag:0,dbl:0,turbo:0,sl:0,slk:0,rel:-9,held:0,top0:null,cane:0,gifts:0,safe:0,top:0}}
+function fresh(sd){memo.clear();path=[];seed=sd===undefined?Math.random()*1000:sd;s={x:0,y:base(0,5),z:5,vx:0,vy:-7,vz:18,st:'snow',pitch:Math.atan(T),yaw:0,roll:0,wp:0,wy:0,tl:9,soon:false,tp:0,tr:0,fp:0,fr:0,wr:0,chain:[],pend:0,air:0,rail:null,grind:0,slide:0,score:0,mult:1,idle:0,lives:3,crash:0,flips:0,rails:0,got:new Set(),boost:0,boom:0,hit:null,t:0,santa:null,sdone:-1,want:null,jt:0,jf:null,said:0,dodged:0,locked:-1,forked:-1,mag:0,dbl:0,turbo:0,sl:0,slk:0,rel:-9,held:0,top0:null,cane:0,gifts:0,safe:0,top:0}}
 const gp=()=>Math.atan(-(H(s.x,s.z+.3)-H(s.x,s.z-.3))/.6),bp=()=>Math.atan(-(base(s.x,s.z+1)-base(s.x,s.z-1))/2);
 const two=()=>(s.dbl>0?2:1)*(runNow()&&s.z>JZ(path.length-1)+LOCK?runNow().pay:1);
 function award(name,pts){const p=Math.round(pts*s.mult*two()/10)*10;s.score+=p;pop(name,'+'+p.toLocaleString()+(s.mult>1?'  ×'+s.mult:''));s.mult=Math.min(10,s.mult+1);s.idle=0;beep(300+60*s.mult,.12)}
 const takeoff=()=>{s.st='air';s.air=0;s.tp=s.tr=0;s.wp=s.wy=s.wr=0;s.fp=s.fr=0;s.chain=[];s.pend=0};
 // Every full turn in the air is a trick: front, back, left, right, or a diagonal if you turn both ways at once.
 // The jump is worth all its tricks added up, times how many different kinds you've linked. It's yours when you land.
+// Let go, or get close to the snow, and the sled swings itself the right way up: onwards if there's time, else the short way back.
+function upright(e,w,dt){const top=s.tl<.9?14:10.5,on=w>0?2*PI-(e>0?e:e+2*PI):2*PI-(e<0?-e:2*PI-e),a=Math.abs(e);
+  const v=a<1.7?clamp(-e*9,-top,top):Math.abs(w)>1&&on/top<s.tl-.12?Math.sign(w)*top:-Math.sign(e)*top;return w+(v-w)*Math.min(1,18*dt)}
 const TRICK={F:['Front flip',500],B:['Backflip',500],L:['Left side flip',600],R:['Right side flip',600],FL:['Front left diagonal',900],FR:['Front right diagonal',900],BL:['Back left diagonal',900],BR:['Back right diagonal',900]};
 function turns(){const full=2*PI-.9,p=Math.abs(s.fp),q=Math.abs(s.fr);if(p<full&&q<full)return;const a=s.fp>0?'F':'B',b=s.fr>0?'R':'L',both=Math.min(p,q)>full*.62;
   const k=both?a+b:p>=q?a:b;if(both||p>=q)s.fp-=Math.sign(s.fp)*2*PI;if(both||q>p)s.fr-=Math.sign(s.fr)*2*PI;
@@ -2484,11 +2488,13 @@ function fork(){const j=forkAt(s.z);if(j<0||s.z-JZ(j)>LOCK){const n=Math.floor((
   if(path[j]!==b){path[j]=b;redo=true}}
 // Whatever stands where you're about to land shuffles aside in time, with about a second of clear snow after it.
 function clearWay(dt){
-  let z=0,u=0;const r=s.rail;
-  if(s.st==='air'){let t=0,y=s.y,v=s.vy;while(t<6){t+=.08;v-=GR*.08;y+=v*.08;z=s.z+s.vz*t;const x=s.x+(s.vx-(mid(s.z+.5)-mid(s.z-.5))*s.vz)*(1-Math.exp(-1.6*t))/1.6+mid(z)-mid(s.z);if(y<=base(x,z)){u=x-mid(z);break}}}
-  else if(s.st==='rail'&&r.z1-s.z<60){z=r.z1+8;u=r.u}
+  let z=0,u=0;const r=s.rail;s.tl=9;
+  const way=s.st==='air'&&!s.still?-inp.x*(s.soon?9:1.4):0,rate=s.soon?5:1.6,rel=s.vx-(mid(s.z+.5)-mid(s.z-.5))*s.vz;let u0=0;
+  if(s.st==='air'){let t=0,y=s.y,v=s.vy;while(t<6){t+=.08;v-=GR*.08;y+=v*.08;z=s.z+s.vz*t;const x=s.x+way*t+(rel-way)*(1-Math.exp(-rate*t))/rate+mid(z)-mid(s.z);if(y<=base(x,z)){u0=x-mid(z);s.tl=t;break}}}
+  else if(s.st==='rail'&&r.z1-s.z<60){z=r.z1+8;u0=r.u}
   const i=Math.floor((s.z-95)/110);
   for(let j=i-1;j<=i+2;j++)for(const m of menOf(j)){if(s.got.has(m.id)||m.z<s.z-(m.bump?40:5))continue;if(m.bump){m.dx=(m.dx||0)+(m.goal-(m.dx||0))*Math.min(1,dt*14);continue}
+    u=u0+(s.soon?way:0)*clamp((m.z-z)/s.vz,0,1);
     if(z&&m.z>z-10&&m.z<z+s.vz*1.05+4){const w=m.kind==='peng'?Math.min(m.A,1.1):0,c=m.u+(m.goal||0);if(m.kind==='peng'&&Math.abs(c-u)<2.9+m.A)m.A=Math.min(m.A,1.1);if(Math.abs(c-u)<2.9+w){if(m.kind==='peng')m.A=Math.min(m.A,1.1);const first=c>=u?1:-1;let best=null;for(const q of[first,-first]){const at=u+q*(3.1+w);if(Math.abs(at)<10&&!railNear(at,m.z,1.5)){best=at;break}}if(best===null)best=u+(u>0?-1:1)*(3.1+w);m.goal=best-m.u}}
     if(m.goal!==undefined)m.dx=(m.dx||0)+(m.goal-(m.dx||0))*Math.min(1,dt*7)}}
 // Crashing into Santa still costs you, but you steal some of his presents.
@@ -2519,10 +2525,10 @@ function step(dt){
     if(s.st==='snow'&&!s.want)for(const f of near(s.z))for(const r of f.r)if(s.z>r.z0+.4&&s.z<r.z1&&Math.abs(s.x-railX(r,s.z))<.75)scrape(r,turn)
     s.idle+=dt;if(s.idle>7&&s.mult>1){s.mult=1}
   }else if(s.st==='air'){
-    s.air+=dt;s.vy-=GR*dt;s.vx+=(turn-(s.still?0:inp.x*1.4)-s.vx)*Math.min(1,1.6*dt);s.x+=s.vx*dt;s.z+=s.vz*dt;s.y+=s.vy*dt;
-    const high=s.y-H(s.x,s.z)>.7,flip=high&&Math.abs(inp.y)>.12&&Math.abs(inp.y)>Math.abs(inp.x)*.5,side=!(s.still=s.still&&Math.abs(inp.x)>.1)&&high&&Math.abs(inp.x)>.25&&Math.abs(inp.x)>Math.abs(inp.y)*.7,g=bp();
-    if(flip)s.wp+=(-inp.y*7.6-s.wp)*Math.min(1,9*dt);else{const e=wrap(s.pitch-g);s.wp+=((Math.abs(e)<1.7?-e*5:s.wp*.8)-s.wp)*Math.min(1,8*dt)}
-    if(side)s.wr+=(inp.x*7.6-s.wr)*Math.min(1,9*dt);else{const e=wrap(s.roll);s.wr+=((Math.abs(e)<1.7?-e*5:s.wr*.8)-s.wr)*Math.min(1,8*dt)}
+    s.air+=dt;s.vy-=GR*dt;s.vx+=(turn-(s.still?0:inp.x*(s.soon?9:1.4))-s.vx)*Math.min(1,(s.soon?5:1.6)*dt);s.x+=s.vx*dt;s.z+=s.vz*dt;s.y+=s.vy*dt;
+    const high=s.y-H(s.x,s.z)>.7,flip=high&&s.tl>.42&&Math.abs(inp.y)>.12&&Math.abs(inp.y)>Math.abs(inp.x)*.5,soon=s.soon=s.tl<.85&&Math.abs(wrap(s.roll))<1.7&&Math.abs(s.fr)<4.6,side=!soon&&!(s.still=s.still&&Math.abs(inp.x)>.1)&&high&&Math.abs(inp.x)>.25&&Math.abs(inp.x)>Math.abs(inp.y)*.7,g=bp();
+    if(flip)s.wp+=(-inp.y*7.6-s.wp)*Math.min(1,9*dt);else{const e=wrap(s.pitch-g);s.wp=upright(e,s.wp,dt)}
+    if(side)s.wr+=(inp.x*7.6-s.wr)*Math.min(1,9*dt);else{const e=wrap(s.roll-(soon&&!s.still?inp.x*.15:0));s.wr=upright(e,s.wr,dt)}
     {const e=wrap(2*s.yaw)/2;s.wy+=(-e*(s.soft?9:5)-s.wy)*Math.min(1,(s.soft?20:8)*dt)}
     s.pitch+=s.wp*dt;s.tp+=s.wp*dt;s.fp+=s.wp*dt;s.yaw+=s.wy*dt;s.roll+=s.wr*dt;s.tr+=s.wr*dt;s.fr+=s.wr*dt;turns();inp.hop=false;
     for(const f of near(s.z))for(const r of f.r)if(r!==s.left&&s.z>r.z0&&s.z<r.z1-2&&Math.abs(s.x-railX(r,s.z))<.95){const d=s.y-railY(r,s.z);if(d<.2&&d>-.55&&s.vy<-tilt(s.z)*s.vz+1){if(s.air>.6&&(Math.abs(s.tp)>5||Math.abs(s.tr)>5)){land();if(s.st==='crash')return}return hop(r)}}
@@ -2539,7 +2545,7 @@ function step(dt){
     if(s.z>=r.z1||inp.hop){const off=inp.hop&&s.z<r.z1;inp.hop=false;s.rails++;award(['Rail grind','Shifty','Lipslide','Shifty to lipslide'][s.told]+(s.hops?` + ${s.hops} hop${s.hops>1?'s':''}`:''),s.grind*10+s.shift*8+s.lip*10+(s.told===3?200:0)+s.hops*250);s.rail=null;s.vy=-tilt(s.z)*s.vz+(off?3:1.8);s.still=s.soft=true;if(off){s.left=r;const way=inp.dir?-inp.dir:Math.abs(inp.x)>.3?-Math.sign(inp.x):r.u>0?-1:1;inp.dir=0;s.vx+=way*5.2}takeoff()}}
   if(s.st!=='crash'&&s.safe<=0){const i=Math.floor((s.z-95)/110);for(const j of[i-1,i])for(const m of menOf(j))if(!m.bump&&!s.got.has(m.id)&&z0<=m.z+.7&&s.z>=m.z-.9){const[wide,tall]=SIZE[m.kind],d=Math.abs(mid(m.z)+obsU(m)-s.x),up=s.y-base(s.x,s.z);if(d<wide&&up<tall){if(s.cane>0){plough(m);continue}if(d>wide*CORE){nudge(m);continue}return smash(m)}if(z0<m.z&&s.z>=m.z&&d<wide+1.2&&up<3&&s.st==='snow'){s.score+=150*two();pop('Close shave','+'+150*two())}}}
   if(s.st!=='crash'){const i=Math.floor((s.z-95)/110);for(const j of[i-1,i])for(const b of bonusOf(j))if(!s.got.has(b.id)&&z0<=b.z+1.3&&s.z>=b.z-1.3&&Math.abs(mid(b.z)+b.u-s.x)<1.75&&s.y-base(s.x,s.z)<3.2)grab(b)}
-  {const j=Math.max(0,Math.ceil((s.z-10-JZ(0))/SPAN));if(s.forked<j&&s.z>JZ(j)-115&&s.z<JZ(j)-30&&s.st!=='air'){s.forked=j;const[l,h]=pairAt(path,j);pop('Junction ahead',RUNS[l].n+' left, '+RUNS[h].n.toLowerCase()+' right')}}
+  {const j=Math.max(0,Math.ceil((s.z-10-JZ(0))/SPAN));if(s.forked<j&&s.z>JZ(j)-115&&s.z<JZ(j)-30&&s.st!=='air'){s.forked=j;beep(660,.12);setTimeout(()=>beep(880,.12),130)}}
   if(s.st!=='crash')clearWay(dt);sleigh(dt);if(s.st==='crash')return;
   {const i=Math.floor((s.z+25)/110);const n=[[TREES,'Christmas trees!'],[PENG,'Penguins crossing!']];for(const[k,t]of n)if(s.said<k&&s.z>95+k*110+18){s.said=k;pop(t,'Dodge them')}}
   for(const i of[Math.floor((s.z-60)/110),Math.floor((s.z-60)/110)+1])if(i>=0)for(const c of coinsOf(i))if(!s.got.has(c.id)&&Math.abs(c.z-s.z)<1&&(s.mag>0||Math.abs(mid(c.z)+c.u-s.x)<1.3&&s.y-H(s.x,s.z)<2)){s.got.add(c.id);s.score+=25*two();beep(880+40*(c.id%10),.06)}
@@ -2642,7 +2648,7 @@ function ghosts(dt){for(const[id,g]of riders)if(!others.has(id)){scene.remove(g)
   for(const[id,o]of others){let g=riders.get(id);if(!g){g=sled.clone(true);const m=coatM.clone();m.color.set(COLORS[o.c]);g.traverse(q=>{if(q.material===coatM)q.material=m});g.visible=true;
       const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.font='700 40px Rubik,sans-serif';x.textAlign='center';x.lineWidth=9;x.strokeStyle='#3a1f5c';x.fillStyle='#fff';x.strokeText(o.n,128,46);x.fillText(o.n,128,46);const p=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false}));p.scale.set(2.2,.55,1);p.position.y=1.7;p.center.set(.5,0);g.tag=p;scene.add(g);scene.add(p);g.at={z:o.z,u:o.u,h:o.h};riders.set(id,g);g.off=()=>scene.remove(p)}
     const a=g.at,want=o.z+o.v*Math.min(.4,(performance.now()-o.t)/1000),k=1-Math.exp(-dt*9);a.z+=o.v*dt;if(Math.abs(want-a.z)>25)a.z=want;a.z+=(want-a.z)*k;a.u+=(o.u-a.u)*k;a.h+=(o.h-a.h)*k;
-    const op=[...(o.b||'')].map(Number);let df=0;while(df<op.length&&df<path.length&&op[df]===path[df])df++;const same=df>=op.length&&df>=path.length||Math.max(a.z,s.z)<JZ(df)+230,x=midP(a.z,op)+a.u;g.position.set(x,base(x,a.z)+a.h+.02,a.z);const e=new THREE.Euler(o.p,Math.atan2((midP(a.z+1,op)-midP(a.z-1,op))/2,1)+o.y,o.r,'YXZ');g.quaternion.slerp(new THREE.Quaternion().setFromEuler(e),Math.min(1,dt*14));
+    const op=[...(o.b||'')].map(Number);let df=0;while(df<op.length&&df<path.length&&op[df]===path[df])df++;const same=df>=op.length&&df>=path.length||Math.max(a.z,s.z)<JZ(df)+165,x=midP(a.z,op)+a.u;g.position.set(x,base(x,a.z)+a.h+.02,a.z);const e=new THREE.Euler(o.p,Math.atan2((midP(a.z+1,op)-midP(a.z-1,op))/2,1)+o.y,o.r,'YXZ');g.quaternion.slerp(new THREE.Quaternion().setFromEuler(e),Math.min(1,dt*14));
     const seen=same&&a.z>gz&&a.z<gz+L&&!(a.z<s.z-3);g.visible=g.tag.visible=seen;g.tag.position.set(x,g.position.y+2.4,a.z)}}
 const report=()=>({b:path.join(''),z:s.z,u:s.x-mid(s.z),h:s.y-base(s.x,s.z)+(s.st==='crash'?1:0),p:s.st==='crash'?performance.now()/120%6.28:s.pitch,y:s.yaw,r:s.roll,v:mode==='play'?s.vz:0,s:Math.round(s.score)});
 function sparks(n,x,y,w){if(!hot)return;while(n-->0){const q=hot.p[hot.i=(hot.i+1)%240];q.l=.35+Math.random()*.45;q.p=[x,y,s.z+Math.random()*1.2-.3];q.v=[s.vx*.6+w*Math.random()*8+(Math.random()-.5)*4,-tilt(s.z)*s.vz*.8+1+Math.random()*6,s.vz*(.7+.5*Math.random())]}}
@@ -2662,9 +2668,9 @@ const signs={},sign=(k,left)=>signs[k+'_'+left]=signs[k+'_'+left]||(()=>{const q
 function gates(o,j){const m=p=>midP(p,path.slice(0,j)),J=JZ(j);pairAt(path,j).forEach((k,n)=>{const q=n?-1:1,at=t=>m(J+t)+q*apart(t)/2;
   const post=(x,z,h)=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,h,8),posts[k]);p.position.set(x,base(x,z)+h/2-.3,z);o.add(p)};
   const board=(x,z,w,y)=>{const b=new THREE.Mesh(new THREE.PlaneGeometry(w,w*.39),sign(k,!n));b.rotation.y=PI;b.position.set(x,y,z);o.add(b)};
-  {const z=J+25,x=m(z);post(x+q*12.4,z,9.6);board(x+q*6.3,z,12,base(x,z)+7.6)}
-  {const t=165,z=J+t,x=at(t);post(x-5.2,z,7);post(x+5.2,z,7);board(x,z,10.4,base(x,z)+7)}
-  for(const e of[-1,1]){const v=[],ix=[];let c=0;for(let t=45;t<=250;t+=2.5){const z=J+t,x=at(t)+e*Math.min(3.4,.8+apart(t)*.18),w=.28;for(const h of[-w,w])v.push(x+h,base(x+h,z)+.07,z);if(c++)ix.push(2*c-4,2*c-3,2*c-2,2*c-3,2*c-1,2*c-2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);o.add(new THREE.Mesh(g,stripes[k]))}})}
+  {const z=J+15,x=m(z);post(x+q*12.4,z,9.6);board(x+q*6.3,z,12,base(x,z)+7.6)}
+  {const t=100,z=J+t,x=at(t);post(x-5.2,z,7);post(x+5.2,z,7);board(x,z,10.4,base(x,z)+7)}
+  for(const e of[-1,1]){const v=[],ix=[];let c=0;for(let t=28;t<=172;t+=2.5){const z=J+t,x=at(t)+e*Math.min(3.4,.8+apart(t)*.18),w=.28;for(const h of[-w,w])v.push(x+h,base(x+h,z)+.07,z);if(c++)ix.push(2*c-4,2*c-3,2*c-2,2*c-3,2*c-1,2*c-2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);o.add(new THREE.Mesh(g,stripes[k]))}})}
 const choosing=()=>{const j=Math.max(0,Math.ceil((s.z-LOCK-JZ(0))/SPAN));if(s.z<JZ(j)-90)return'';const[l,h]=pairAt(path,j);return`← ${RUNS[l].n}, or ${RUNS[h].n} →`};
 const eye=[0,9,-10],dm=new THREE.Matrix4(),de=new THREE.Euler(0,0,0,'YXZ');let spin=0,far=0,clock=0;
 function draw(dt){
