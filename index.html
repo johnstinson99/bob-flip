@@ -2448,8 +2448,8 @@ function grab(b){s.got.add(b.id);s.idle=0;puff(14);[660,880,1100].forEach((f,i)=
   else if(!vs&&s.lives<5){s.lives++;pop('Hot cocoa!','Extra life')}else{s.score+=5000;pop('Hot cocoa!','+5,000')}}
 // A tap jumps to a rail if you're close beside it, or if you tapped right by it on the screen.
 function railFor(p){if(s.st==='jump')return null;
-  if(s.st==='rail'){if(p&&cam)for(const d of[1,-1]){const q=beside(s.rail,d);if(!q)continue;const far=(r,z)=>{const v=new THREE.Vector3(railX(r,z),railY(r,z),z).project(cam);return Math.hypot((v.x+1)/2*root.clientWidth-p.x,(1-v.y)/2*root.clientHeight-p.y)};for(let z=s.z+3;z<s.z+16;z+=1.5)if(far(q,z)<52&&far(q,z)<far(s.rail,z)*.6){inp.dir=d;inp.hop=true;return null}}return null}
-for(const f of near(s.z+30).concat(near(s.z)))for(const r of f.r){if(s.z>r.z1-9||s.z<r.z0-26)continue;const d=Math.abs(s.x-mid(s.z)-r.u);
+  if(s.st==='rail'){if(p&&cam)for(const d of[1,-1]){const q=beside(s.rail,d);if(!q)continue;const far=(r,z)=>{const v=new THREE.Vector3(railX(r,z),railY(r,z),z).project(cam);return Math.hypot((v.x+1)/2*root.clientWidth-p.x,(1-v.y)/2*root.clientHeight-p.y)};for(let z=s.z+3;z<s.z+24;z+=1.5)if(far(q,z)<70&&far(q,z)<far(s.rail,z)*.75){inp.dir=d;inp.hop=true;return null}}return null}
+for(const f of near(s.z+30).concat(near(s.z)))for(const r of f.r){if(s.st==='air'&&r===s.left||s.z>r.z1-9||s.z<r.z0-26)continue;const d=Math.abs(s.x-mid(s.z)-r.u);
     if(s.y-base(s.x,s.z)>3.5)continue;if(d<3.6&&s.z>r.z0-s.vz*.6)return r;
     if(p&&cam&&d<9)for(let z=Math.max(r.z0,s.z);z<Math.min(r.z1,s.z+34);z+=1.5){const v=new THREE.Vector3(railX(r,z),railY(r,z),z).project(cam);if(v.z<1&&Math.hypot((v.x+1)/2*root.clientWidth-p.x,(1-v.y)/2*root.clientHeight-p.y)<58)return r}}return null}
 const lift=()=>{const k=kick(s.x,s.z-.3);if(k>.9){s.vy+=4*s.boost;s.boost*=.35}};
@@ -2512,7 +2512,7 @@ function step(dt){
       if(go===1&&s.yaw>.45)s.shift+=s.vz*dt;if(go===2&&s.yaw<-1.1)s.lip+=s.vz*dt;
       if(s.shift>2&&!(s.told&1)){s.told|=1;pop('Shifty!','');beep(520,.1)}if(s.lip>2&&!(s.told&2)){s.told|=2;pop('Lipslide!','');beep(620,.1)}}
     s.pitch=bp();
-    if(inp.hop&&s.z<r.z1){const q=beside(r,inp.dir||(Math.abs(inp.x)>.3?Math.sign(inp.x):0));if(q){inp.hop=false;inp.dir=0;s.want=null;s.hops++;s.keep=true;s.st='jump';s.jt=0;s.rail=q;s.jf=[s.x-mid(s.z),s.y-base(s.x,s.z)];tone(300,760,.15,.09,'triangle');pop('Rail hop!',s.hops>1?s.hops+' in a row':'');return}}
+    if(inp.hop&&s.z<r.z1||s.wait){const w=inp.dir||(Math.abs(inp.x)>.3?Math.sign(inp.x):0),q=inp.hop?beside(r,w)||beside(r,s.way||0)||beside(r,0):beside(r,0)===s.wait?s.wait:null;if(!q&&inp.hop&&coming(r)){s.wait=coming(r);inp.hop=false;inp.dir=0;tone(300,420,.08,.06,'triangle')}if(q){s.wait=null;s.way=q.u>r.u?-1:1;inp.hop=false;inp.dir=0;s.want=null;s.hops++;s.keep=true;s.st='jump';s.jt=0;s.rail=q;s.jf=[s.x-mid(s.z),s.y-base(s.x,s.z)];tone(300,760,.15,.09,'triangle');pop('Rail hop!',s.hops>1?s.hops+' in a row':'');return}}
     if(s.z>=r.z1||inp.hop){const off=inp.hop&&s.z<r.z1;inp.hop=false;s.rails++;award(['Rail grind','Shifty','Lipslide','Shifty to lipslide'][s.told]+(s.hops?` + ${s.hops} hop${s.hops>1?'s':''}`:''),s.grind*10+s.shift*8+s.lip*10+(s.told===3?200:0)+s.hops*250);s.rail=null;s.vy=-tilt(s.z)*s.vz+(off?3:1.8);s.still=s.soft=true;if(off){s.left=r;const way=inp.dir?-inp.dir:Math.abs(inp.x)>.3?-Math.sign(inp.x):r.u>0?-1:1;inp.dir=0;s.vx+=way*5.2}takeoff()}}
   if(s.st!=='crash'&&s.safe<=0){const i=Math.floor((s.z-95)/110);for(const j of[i-1,i])for(const m of menOf(j))if(!s.got.has(m.id)&&z0<=m.z+.7&&s.z>=m.z-.9){const[wide,tall]=SIZE[m.kind],d=Math.abs(mid(m.z)+obsU(m)-s.x),up=s.y-base(s.x,s.z);if(d<wide&&up<tall){if(s.cane>0){plough(m);continue}return smash(m)}if(z0<m.z&&s.z>=m.z&&d<wide+1.2&&up<3&&s.st==='snow'){s.score+=150*two();pop('Close shave','+'+150*two())}}}
   if(s.st!=='crash'){const i=Math.floor((s.z-95)/110);for(const j of[i-1,i])for(const b of bonusOf(j))if(!s.got.has(b.id)&&z0<=b.z+1.3&&s.z>=b.z-1.3&&Math.abs(mid(b.z)+b.u-s.x)<1.75&&s.y-base(s.x,s.z)<3.2)grab(b)}
@@ -2536,9 +2536,17 @@ function sleigh(dt){
     if(s.z>q.seg[4][2]+2.4){q.out=.01;s.sdone=q.i;s.dodged++;if(s.safe<=0){s.score+=100000;pop('Santa dodged!','+100,000');popT=2.6;fanfare();blast({id:'x0_0',z:s.z+4,u:s.x-mid(s.z),y:s.y+3},'gold')}}
   }
   if(q.out>4)s.santa=null}
+// A rail that starts beside this one before it ends: press early and you'll cross as soon as you can.
+function coming(r){let b=null;for(const f of near(s.z))for(const q of f.r)if(q!==r&&Math.abs(q.u-r.u)<=5.2&&q.z0>s.z+s.vz*.3&&q.z0-s.vz*.3<r.z1-1&&q.z1>r.z1&&(!b||q.z0<b.z0))b=q;return b}
+// Up, however it was asked for: hop, jump off, or catch the next rail just after leaving one.
+function up(dir){
+  if(s.st==='rail'||s.st==='jump'&&s.jt>.4&&(beside(s.rail,0)||coming(s.rail))){inp.dir=dir;inp.hop=true;return true}
+  if(s.st==='jump')return true;
+  if((s.st==='snow'||s.st==='air'&&s.soft&&s.air<.9)&&railFor(null)){inp.taps.push(null);return true}
+  return false}
 // The nearest rail running alongside, on the side asked for (1 is right, -1 is left).
 function beside(r,dir){let b=null;for(const f of near(s.z))for(const q of f.r){const g=q.u-r.u;if(q===r||Math.abs(g)>5.2||q.z0>s.z+s.vz*.3||q.z1<s.z+s.vz*.38+5||(dir&&Math.sign(g)!==-dir))continue;if(!b||Math.abs(g)<Math.abs(b.u-r.u))b=q}return b}
-function hop(r){s.st='rail';s.rail=r;if(!s.keep)s.grind=s.shift=s.lip=s.told=s.hops=0;s.keep=false;s.wp=s.wy=0;s.yaw=wrap(2*s.yaw)/2;s.idle=0;thud(.3)}
+function hop(r){s.st='rail';s.rail=r;s.wait=null;if(!s.keep)s.way=0;if(!s.keep)s.grind=s.shift=s.lip=s.told=s.hops=0;s.keep=false;s.wp=s.wy=0;s.yaw=wrap(2*s.yaw)/2;s.idle=0;thud(.3)}
 // ---- Picture ----
 let coatM,vs=false,scene,cam,ren,sled,rider,ground,trees,coins,snow,sun,shade,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;const made=new Map(),W=40,L=210;
 const M=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.75,...o});
@@ -2637,7 +2645,7 @@ function draw(dt){
   else{de.set(s.pitch,head+s.yaw,s.roll);rider.position.set(0,0,0);rider.rotation.x=0}
   if(s.boom>0&&s.st==='crash'){const t=2.6-s.crash,u=t*1.05;sled.position.y+=Math.max(0,11*u-6.2*u*u)-Math.abs(Math.sin(s.crash*5))*1.1;rider.position.set(Math.sin(t*2)*1.6,1+Math.max(0,5*u-2.6*u*u),1.2*u)}
   sled.quaternion.setFromEuler(de);bangs(dt);movers(dt);ghosts(dt);{const t=s.cane>0?s.cane:s.dbl>0?s.dbl:s.mag;aura.visible=t>0&&s.st!=='crash'&&(t>2||Math.floor(t*5)%2===0);aura.material.color.set(s.cane>0?'#ff4d6d':s.dbl>0?'#ffd23f':'#58a6ff');aura.position.copy(sled.position);aura.position.y+=.75}if(air){const up=new THREE.Vector3(0,.5,-.3).applyQuaternion(sled.quaternion);sled.position.x-=up.x;sled.position.y+=.5-up.y;sled.position.z-=up.z+.3}
-  for(const o of made.values())for(const[r,m]of o.rails||[])m.material=(s.st==='rail'&&(r===beside(s.rail,1)||r===beside(s.rail,-1)))||(s.st==='snow'||s.st==='air')&&s.z>r.z0-s.vz*.6&&s.z<r.z1-9&&Math.abs(s.x-mid(s.z)-r.u)<3.6?mrOn:mr;
+  for(const o of made.values())for(const[r,m]of o.rails||[])m.material=(s.st==='rail'&&(r===beside(s.rail,1)||r===beside(s.rail,-1)||r===coming(s.rail)))||(s.st==='snow'||s.st==='air')&&s.z>r.z0-s.vz*.6&&s.z<r.z1-9&&Math.abs(s.x-mid(s.z)-r.u)<3.6?mrOn:mr;
   sled.visible=!(s.safe>0&&Math.floor(s.safe*10)%2);
   const h=H(s.x,s.z),alt=s.y-h;shade.position.set(s.x,h+.06,s.z);shade.rotation.set(-PI/2+Math.atan(tilt(s.z)),0,0);shade.scale.setScalar(clamp(1.3-alt*.05,.5,1.3));
   const boom=s.boom>0&&s.st==='crash';far+=((boom?9:air?Math.min(5,2+alt*.4):0)-far)*(1-Math.exp(-dt*(boom?9:3)));const k=1-Math.exp(-dt*8),want=[-Math.sin(head)*5,5+far*.7,-7.6-far];for(let i=0;i<3;i++)eye[i]+=(want[i]-eye[i])*k;
@@ -2662,27 +2670,29 @@ $('pause').onclick=()=>{$('pause').blur();onPause()};$('snd').onclick=()=>{$('sn
 const soundSet=()=>{$('snd').textContent=sound.mute?'Sound off':'Sound on';if(!sound.mute&&mode!=='menu'){audio();ac&&ac.resume()}};soundSet();
 let pt=null;const c=$('view'),at=e=>{const b=root.getBoundingClientRect();return{x:e.clientX-b.left,y:e.clientY-b.top}};
 c.onpointerdown=e=>{if(pt){if(mode==='play')inp.taps.push(at(e));return}c.setPointerCapture(e.pointerId);pt={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),far:0,x0:e.clientX,y0:e.clientY,st:s.st}};
-c.onpointermove=e=>{if(!pt||e.pointerId!==pt.id)return;const R=62,dx=e.clientX-pt.x,dy=e.clientY-pt.y;pt.far=Math.max(pt.far,Math.hypot(dx,dy));inp.x=clamp(dx/R,-1,1);inp.y=clamp(dy/R,-1,1);
+c.onpointermove=e=>{if(!pt||e.pointerId!==pt.id)return;const R=62,dx=e.clientX-pt.x,dy=e.clientY-pt.y;pt.far=Math.max(pt.far,Math.hypot(dx,dy));
+  if(mode==='play'){const n=performance.now(),L=pt.log=(pt.log||[]).filter(q=>n-q[0]<260&&q[3]!=='air');if(s.st==='air'&&!s.soft)L.length=0;else L.push([n,e.clientX,e.clientY,s.st==='air'?'soft':s.st]);
+    if(L.length>1&&!pt.up){const w=e.clientX-L[0][1],h=L[0][2]-e.clientY;if(h>30&&h>Math.abs(w)*.75&&(s.st!=='snow'||railFor(null))&&up(Math.abs(w)>14?Math.sign(w):0))pt.up=true}else if(pt.up&&L.length>1&&e.clientY>L[0][2]+12)pt.up=false}inp.x=clamp(dx/R,-1,1);inp.y=clamp(dy/R,-1,1);
   if(Math.abs(dx)>R*1.3)pt.x=e.clientX-Math.sign(dx)*R*1.3;if(Math.abs(dy)>R*1.3)pt.y=e.clientY-Math.sign(dy)*R*1.3};
-c.onpointerup=c.onpointercancel=e=>{if(!pt||e.pointerId!==pt.id)return;const q=performance.now()-pt.t;if(e.type==='pointerup'&&mode==='play'){if(pt.far<16&&q<280)inp.taps.push(at(e));else if(q<300&&pt.y0-e.clientY>36&&Math.abs(e.clientX-pt.x0)<50&&s.st!=='air'&&pt.st!=='air'){const w=e.clientX-pt.x0;inp.dir=Math.abs(w)>14?Math.sign(w):0;inp.hop=true}}pt=null;inp.x=inp.y=0};
+c.onpointerup=c.onpointercancel=e=>{if(!pt||e.pointerId!==pt.id)return;const q=performance.now()-pt.t;if(e.type==='pointerup'&&mode==='play'){if(pt.far<16&&q<280)inp.taps.push(at(e));else if(!pt.up&&q<300&&pt.y0-e.clientY>36&&Math.abs(e.clientX-pt.x0)<50&&s.st!=='air'&&pt.st!=='air'){const w=e.clientX-pt.x0;inp.dir=Math.abs(w)>14?Math.sign(w):0;inp.hop=true}}pt=null;inp.x=inp.y=0};
 // Keys arrive as left, right, up, down and boost, whichever keys this player has.
 const down={};let upHeld=false;
 const keysNow=()=>{inp.x=(down.right?1:0)-(down.left?1:0);inp.y=(down.down?1:0)-(down.up&&!upHeld?1:0);inp.boost=!!down.boost};
-function key(k,d,again){if(d&&!again&&k==='up'&&mode==='play'){if(s.st==='rail'){upHeld=true;inp.hop=true}else if(s.st!=='air'&&railFor(null)){upHeld=true;inp.taps.push(null)}}if(!d&&k==='up')upHeld=false;down[k]=d;keysNow()}
+function key(k,d,again){if(d&&!again&&k==='up'&&mode==='play'){if(up(0))upHeld=true}if(!d&&k==='up')upHeld=false;down[k]=d;keysNow()}
 function release(){for(const k in down)down[k]=false;keysNow()}
 let acc=0,last=0,shown='',powS='',names={go:'Space',up:'↑',dn:'↓',l:'←',r:'→'};
 function setNames(n){names=n;$('blab').textContent=pc()?'Hold '+n.go+' to boost':'Tap to boost'}
 function tick(sec){acc=Math.min(acc+sec,.1);while(acc>=1/120&&mode==='play'){acc-=1/120;step(1/120);if(first&&s.flips&&s.st==='snow'){first=false;try{localStorage.setItem('bobflip-taught','1')}catch(e){}}}}
 function frame(now){requestAnimationFrame(frame);if(!root.offsetParent&&root.offsetWidth===0)return;const dt=Math.min(.05,(now-last)/1000||0);last=now;slow=!vs&&first&&s.st==='air'&&s.z<900;const n=names,P=pc();
   if(mode==='ready'){const a=Math.ceil(cd);cd-=dt;const b=Math.ceil(cd);if(b!==a&&b>0){pop(String(b),'');beep(440,.12)}if(cd<=0){mode='play';pop('Go!','');beep(880,.3)}}
-  if(mode==='play'){tick(dt*(s.st==='crash'&&s.boom>0&&s.crash>2.25?.35:slow?.6:1));if((popT-=dt)<0)$('pop').textContent='';$('hint').textContent=s.z>JZ(0)-75&&(s.z-JZ(0)+75)%880<130?'← Green, Blue, Red, Black →':!first?'':s.st==='air'?P?`Hold ${n.up} or ${n.dn} to flip, then let go`:'Drag up or down to flip, then let go':s.z<32?P?`Steer with ${n.l} and ${n.r}. Follow the coins`:'Drag to steer. Follow the coins':s.z<95?P?`Hold ${n.go} for speed and height`:'Tap fast for speed and height':s.st==='rail'?beside(s.rail,0)?P?`${n.up} to hop to the pink rail`:'Flick up to hop to the pink rail':P?`${n.l} shifty, ${n.r} lipslide, ${n.up} jump off`:'Drag left: shifty. Right: lipslide. Flick up: jump off':near(s.z+12).some(f=>f.r.some(r=>s.z>r.z0-22&&s.z<r.z1-9))?P?`Press ${n.up} beside the rail to jump on`:'Tap beside the rail to jump on':''}
+  if(mode==='play'){tick(dt*(s.st==='crash'&&s.boom>0&&s.crash>2.25?.35:slow?.6:1));if((popT-=dt)<0)$('pop').textContent='';$('hint').textContent=s.z>JZ(0)-75&&(s.z-JZ(0)+75)%880<130?'← Green, Blue, Red, Black →':!first?'':s.st==='air'?P?`Hold ${n.up} or ${n.dn} to flip, then let go`:'Drag up or down to flip, then let go':s.z<32?P?`Steer with ${n.l} and ${n.r}. Follow the coins`:'Drag to steer. Follow the coins':s.z<95?P?`Hold ${n.go} for speed and height`:'Tap fast for speed and height':s.st==='rail'?beside(s.rail,0)||coming(s.rail)?P?`${n.up} to hop to the pink rail`:'Flick up to hop to the pink rail':P?`${n.l} shifty, ${n.r} lipslide, ${n.up} jump off`:'Drag left: shifty. Right: lipslide. Flick up: jump off':near(s.z+12).some(f=>f.r.some(r=>s.z>r.z0-22&&s.z<r.z1-9))?P?`Press ${n.up} beside the rail to jump on`:'Tap beside the rail to jump on':''}
   if(mode!=='pause')draw(dt*(mode==='play'&&s.boom>0&&s.crash>2.25?.35:1));$('fill').style.transform='scaleX('+s.boost.toFixed(3)+')';const k=[Math.floor(s.score),s.mult,s.lives].join();if(k!==shown){shown=k;$('score').textContent=s.score.toLocaleString();$('mult').textContent=s.mult>1?'×'+s.mult:'';if(!vs)$('lives').textContent=s.lives===1?'Last life':s.lives+' lives'}
   {const w=[[s.cane,'Smash'],[s.dbl,'Double points'],[s.mag,'Magnet']].filter(q=>q[0]>0).map(q=>`<span>${q[1]} ${Math.ceil(q[0])}</span>`).join('');const u=path.length&&s.z>JZ(path.length-1)+LOCK?path[path.length-1]:-1,W=(u<0?'':`<span class="run" style="background:${RUNS[u].c}">${RUNS[u].n} run${RUNS[u].pay>1?' ×'+RUNS[u].pay:''}</span>`)+w;if(W!==powS){powS=W;$('pow').innerHTML=W}}
   if(mode==='play'){const i=(s.z-95)/110-.3,n=i<TREES?['Christmas trees',TREES]:i<PENG?['Penguins',PENG]:['Santa',i<SANTA?SANTA:SANTA+8*Math.ceil((i-SANTA)/8)],jz=JZ(Math.max(0,Math.ceil((s.z-60-JZ(0))/880))),ez=95+n[1]*110+30,z=Math.min(jz,ez),d=Math.max(0,Math.ceil((z-s.z)/10)*10),t=s.santa&&!s.santa.out?'Santa!':jz<ez?d?'Junction in '+d+' m':'Pick your run':n[0]+' in '+d+' m';if(t!==$('next').textContent)$('next').textContent=t}
   if(wind){wind.gain.value+=((sound.mute||mode!=='play'?0:s.st==='air'?.05:.11)-wind.gain.value)*.1;wind.f.frequency.value=s.st==='rail'?2600:s.st==='air'?380:500+s.vz*18}}
 fresh();setup();field();requestAnimationFrame(frame);
 return{root,others,report,start,stop,over,pause,key,release,setNames,soundSet,get mode(){return mode},time(t){$('lives').textContent=t},board(rows){const b=$('board');b.replaceChildren(...rows.map(q=>{const e=document.createElement('div');e.style.setProperty('--c',COLORS[q.c]);e.textContent=q.n+' '+q.s.toLocaleString();if(q.me)e.className='me';return e}))},
-  test:{clearWay,field,get path(){return path},set path(v){path=v},JZ,apart,side,midP,fork,tilt,junc,level,beside,railPark,bonusOf,grab,menOf,explode,obsU,near,railFor,santaAt,get s(){return s},inp,step,draw,feat,mid,get mode(){return mode},railX,set mode(v){mode=v},H,base}}}
+  test:{clearWay,field,get path(){return path},set path(v){path=v},JZ,apart,side,midP,fork,tilt,junc,level,beside,coming,railPark,bonusOf,grab,menOf,explode,obsU,near,railFor,santaAt,get s(){return s},inp,step,draw,feat,mid,get mode(){return mode},railX,set mode(v){mode=v},H,base}}}
 
 // ==== Around the game: menus, two players on one screen, and matches between devices ====
 const E=i=>document.getElementById(i),COLORS=['#1fb7a6','#ffc21a','#ff5fa8','#3f8cff','#8bd43a','#f6f3ff','#ff8a1f','#a46bff'],MATCH=150;
