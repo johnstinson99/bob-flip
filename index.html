@@ -2430,12 +2430,19 @@ const obsU=m=>(m.dx||0)+(m.kind==='peng'?m.u+m.A*Math.sin(s.t*m.w+m.ph):m.u),SIZ
 let s,mode='menu',first=true,redo=false;
 try{first=!localStorage.getItem('bobflip-taught')}catch(e){}
 const inp={x:0,y:0,hop:false,taps:[],boost:false,dir:0};
-function fresh(sd){memo.clear();path=[];seed=sd===undefined?Math.random()*1000:sd;s={x:0,y:base(0,5),z:5,vx:0,vy:-7,vz:18,st:'snow',pitch:Math.atan(T),yaw:0,roll:0,wp:0,wy:0,tp:0,ty:0,air:0,rail:null,grind:0,slide:0,score:0,mult:1,idle:0,lives:3,crash:0,flips:0,rails:0,got:new Set(),boost:0,boom:0,hit:null,t:0,santa:null,sdone:-1,want:null,jt:0,jf:null,said:0,dodged:0,locked:-1,forked:-1,mag:0,dbl:0,turbo:0,sl:0,slk:0,rel:-9,held:0,top0:null,cane:0,gifts:0,safe:0,top:0}}
+function fresh(sd){memo.clear();path=[];seed=sd===undefined?Math.random()*1000:sd;s={x:0,y:base(0,5),z:5,vx:0,vy:-7,vz:18,st:'snow',pitch:Math.atan(T),yaw:0,roll:0,wp:0,wy:0,tp:0,tr:0,fp:0,fr:0,wr:0,chain:[],pend:0,air:0,rail:null,grind:0,slide:0,score:0,mult:1,idle:0,lives:3,crash:0,flips:0,rails:0,got:new Set(),boost:0,boom:0,hit:null,t:0,santa:null,sdone:-1,want:null,jt:0,jf:null,said:0,dodged:0,locked:-1,forked:-1,mag:0,dbl:0,turbo:0,sl:0,slk:0,rel:-9,held:0,top0:null,cane:0,gifts:0,safe:0,top:0}}
 const gp=()=>Math.atan(-(H(s.x,s.z+.3)-H(s.x,s.z-.3))/.6),bp=()=>Math.atan(-(base(s.x,s.z+1)-base(s.x,s.z-1))/2);
 const two=()=>(s.dbl>0?2:1)*(runNow()&&s.z>JZ(path.length-1)+LOCK?runNow().pay:1);
 function award(name,pts){const p=Math.round(pts*s.mult*two()/10)*10;s.score+=p;pop(name,'+'+p.toLocaleString()+(s.mult>1?'  ×'+s.mult:''));s.mult=Math.min(10,s.mult+1);s.idle=0;beep(300+60*s.mult,.12)}
-const takeoff=()=>{s.st='air';s.air=0;s.tp=s.ty=0;s.wp=s.wy=0};
-function wipe(){s.st='crash';s.soft=s.still=false;s.left=null;s.boom=0;s.boost=s.turbo=s.sl=s.slk=0;s.crash=1.5;if(!vs)s.lives--;s.wipes=(s.wipes||0)+1;s.mult=1;pop('Wipeout!','');thud(1);puff(50)}
+const takeoff=()=>{s.st='air';s.air=0;s.tp=s.tr=0;s.wp=s.wy=s.wr=0;s.fp=s.fr=0;s.chain=[];s.pend=0};
+// Every full turn in the air is a trick: front, back, left, right, or a diagonal if you turn both ways at once.
+// The jump is worth all its tricks added up, times how many different kinds you've linked. It's yours when you land.
+const TRICK={F:['Front flip',500],B:['Backflip',500],L:['Left side flip',600],R:['Right side flip',600],FL:['Front left diagonal',900],FR:['Front right diagonal',900],BL:['Back left diagonal',900],BR:['Back right diagonal',900]};
+function turns(){const full=2*PI-.9,p=Math.abs(s.fp),q=Math.abs(s.fr);if(p<full&&q<full)return;const a=s.fp>0?'F':'B',b=s.fr>0?'R':'L',both=Math.min(p,q)>full*.62;
+  const k=both?a+b:p>=q?a:b;if(both||p>=q)s.fp-=Math.sign(s.fp)*2*PI;if(both||q>p)s.fr-=Math.sign(s.fr)*2*PI;
+  const fresh=!s.chain.includes(k);s.chain.push(k);const kinds=new Set(s.chain).size,was=s.pend;s.pend=s.chain.reduce((t,c)=>t+TRICK[c][1],0)*kinds;
+  const add=Math.round((s.pend-was)*s.mult*two()/10)*10;pop(TRICK[k][0]+(fresh?'!':' again'),(kinds>1?'Combo ×'+kinds+'  ':'')+'+'+add.toLocaleString());popT=1.1;chime(fresh?kinds:0)}
+function wipe(){s.st='crash';s.soft=s.still=false;s.left=null;s.boom=0;s.boost=s.turbo=s.sl=s.slk=0;s.chain=[];s.pend=0;s.crash=1.5;if(!vs)s.lives--;s.wipes=(s.wipes||0)+1;s.mult=1;pop('Wipeout!','');thud(1);puff(50)}
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 function smash(m){s.got.add(m.id);const big=m.kind==='snow'||m.kind==='santa';wipe();s.hit=m;if(big){s.crash=s.boom=2.6;s.vz*=.4;bang()}else{s.crash=1.8;s.vz*=.45;thud(1);tone(500,90,.35,.12,'sawtooth')}
   pop(pick({snow:['Kaboom!','Snow-boom!','Obliterated!'],tree:['Timber!','Tree-mendous crash!'],peng:['Penguin pile-up!','Bowled over!'],santa:['Ho ho NO!']}[m.kind]),{snow:'Watch the snowmen',tree:'Watch the trees',peng:'Watch the penguins',santa:'Santa wins this time'}[m.kind]);
@@ -2464,12 +2471,12 @@ const lift=()=>{const k=kick(s.x,s.z-.3);if(k>.9){const b=s.boost;s.vy+=4*b;s.bo
 function twice(){const q=s.top0;if(!q||q.b<.15)return;s.top0=null;s.rel=-9;s.vy+=4*q.b;s.vz+=4*q.b;s.boost=q.b*.7;pop('Double boost!','Perfect timing');beep(880,.12);tone(320,1300,.4,.11,'sawtooth');for(const w of[-1,1])sparks(26,s.x+w*.3,s.y+.2,w)}
 function letGo(){if(s.st==='snow')s.rel=s.t;else if(s.st==='air'&&s.top0&&s.t-s.top0.t<.09)twice()}
 function land(){
-  const g=gp(),e=wrap(s.pitch-g),hy=wrap(2*s.yaw)/2,spin=Math.floor((Math.abs(s.ty)+.9)/PI)*180,flips=Math.floor((Math.abs(s.tp)+1)/(2*PI));
-  if(s.air>.3&&!(s.soft&&Math.abs(s.tp)<.8)&&(Math.abs(e)>.8||Math.abs(hy)>.8))return wipe();
+  const g=gp(),e=wrap(s.pitch-g),hy=wrap(2*s.yaw)/2,er=wrap(s.roll),n=s.chain.length;
+  if(s.air>.3&&!(s.soft&&Math.abs(s.tp)<.8&&Math.abs(s.tr)<.8)&&(Math.abs(e)>.8||Math.abs(hy)>.8||Math.abs(er)>.8))return wipe();s.roll=er;
   s.st='snow';s.left=null;s.still=s.soft=false;s.vy=-tilt(s.z)*s.vz;s.pitch=g;s.yaw=wrap(s.yaw);thud(Math.min(1,s.air/3));puff(s.air>.6?22:6);
-  if(s.air>.6&&(flips||spin)){
-    const n=['','','Double ','Triple ','Quad ','Quint '][Math.min(5,flips)],perfect=Math.abs(e)<.22&&Math.abs(hy)<.25;s.flips+=flips;
-    award((perfect?'Perfect ':'')+[flips?n+(s.tp>0?'front flip':'backflip'):'',spin?spin:''].filter(Boolean).join(' + '),(flips*500*(1+.35*Math.max(0,flips-1))+spin*1.1)*(perfect?1.5:1))}
+  if(n){const kinds=new Set(s.chain).size,perfect=Math.abs(e)<.22&&Math.abs(er)<.25,name=c=>TRICK[c][0];s.flips+=n;
+    const what=n===1?name(s.chain[0]):kinds===1?['','','Double ','Triple ','Quad ','Quint '][Math.min(5,n)]+name(s.chain[0]).toLowerCase():n===2?name(s.chain[0])+' + '+name(s.chain[1]).toLowerCase():n+'-trick combo';
+    award((perfect?'Perfect ':'')+(perfect?what[0].toLowerCase()+what.slice(1):what),s.pend*(perfect?1.5:1));if(kinds>1)chime(kinds+2);s.chain=[];s.pend=0}
   else if(s.air>1.5)award('Big air',100)}
 // While the runs are splitting, you belong to the nearest one. Past the gates, it's your run.
 function fork(){const j=forkAt(s.z);if(j<0||s.z-JZ(j)>LOCK){const n=Math.floor((s.z-LOCK-JZ(0))/SPAN);if(n>=0&&n<path.length&&s.locked<n){s.locked=n;for(const k of[...memo.keys()])if((typeof k==='number'?k:+String(k).slice(1))>3+CYC*n)memo.delete(k);if(scene)redo=true;const q=RUNS[path[n]];pop(q.n+' run!',q.pay>1?'Everything scores ×'+q.pay:'Nice and easy');beep(500+120*path[n],.25)}return}
@@ -2512,12 +2519,13 @@ function step(dt){
     if(s.st==='snow'&&!s.want)for(const f of near(s.z))for(const r of f.r)if(s.z>r.z0+.4&&s.z<r.z1&&Math.abs(s.x-railX(r,s.z))<.75)scrape(r,turn)
     s.idle+=dt;if(s.idle>7&&s.mult>1){s.mult=1}
   }else if(s.st==='air'){
-    s.air+=dt;s.vy-=GR*dt;s.vx+=(turn-(s.still?0:inp.x*3.2)-s.vx)*Math.min(1,1.6*dt);s.x+=s.vx*dt;s.z+=s.vz*dt;s.y+=s.vy*dt;
-    const flip=Math.abs(inp.y)>.12&&s.y-H(s.x,s.z)>.7,spin=!(s.still=s.still&&Math.abs(inp.x)>.1)&&Math.abs(inp.x)>.25&&Math.abs(inp.x)>Math.abs(inp.y)*.7,g=bp();
+    s.air+=dt;s.vy-=GR*dt;s.vx+=(turn-(s.still?0:inp.x*1.4)-s.vx)*Math.min(1,1.6*dt);s.x+=s.vx*dt;s.z+=s.vz*dt;s.y+=s.vy*dt;
+    const high=s.y-H(s.x,s.z)>.7,flip=high&&Math.abs(inp.y)>.12&&Math.abs(inp.y)>Math.abs(inp.x)*.5,side=!(s.still=s.still&&Math.abs(inp.x)>.1)&&high&&Math.abs(inp.x)>.25&&Math.abs(inp.x)>Math.abs(inp.y)*.7,g=bp();
     if(flip)s.wp+=(-inp.y*7.6-s.wp)*Math.min(1,9*dt);else{const e=wrap(s.pitch-g);s.wp+=((Math.abs(e)<1.7?-e*5:s.wp*.8)-s.wp)*Math.min(1,8*dt)}
-    if(spin)s.wy+=(-inp.x*7-s.wy)*Math.min(1,9*dt);else{const e=wrap(2*s.yaw)/2;s.wy+=(-e*(s.soft?9:5)-s.wy)*Math.min(1,(s.soft?20:8)*dt)}
-    s.pitch+=s.wp*dt;s.tp+=s.wp*dt;s.yaw+=s.wy*dt;s.ty+=s.wy*dt;s.roll*=1-3*dt;inp.hop=false;
-    for(const f of near(s.z))for(const r of f.r)if(r!==s.left&&s.z>r.z0&&s.z<r.z1-2&&Math.abs(s.x-railX(r,s.z))<.95){const d=s.y-railY(r,s.z);if(d<.2&&d>-.55&&s.vy<-tilt(s.z)*s.vz+1){if(s.air>.6&&(Math.abs(s.tp)>5||Math.abs(s.ty)>2.6)){land();if(s.st==='crash')return}return hop(r)}}
+    if(side)s.wr+=(inp.x*7.6-s.wr)*Math.min(1,9*dt);else{const e=wrap(s.roll);s.wr+=((Math.abs(e)<1.7?-e*5:s.wr*.8)-s.wr)*Math.min(1,8*dt)}
+    {const e=wrap(2*s.yaw)/2;s.wy+=(-e*(s.soft?9:5)-s.wy)*Math.min(1,(s.soft?20:8)*dt)}
+    s.pitch+=s.wp*dt;s.tp+=s.wp*dt;s.fp+=s.wp*dt;s.yaw+=s.wy*dt;s.roll+=s.wr*dt;s.tr+=s.wr*dt;s.fr+=s.wr*dt;turns();inp.hop=false;
+    for(const f of near(s.z))for(const r of f.r)if(r!==s.left&&s.z>r.z0&&s.z<r.z1-2&&Math.abs(s.x-railX(r,s.z))<.95){const d=s.y-railY(r,s.z);if(d<.2&&d>-.55&&s.vy<-tilt(s.z)*s.vz+1){if(s.air>.6&&(Math.abs(s.tp)>5||Math.abs(s.tr)>5)){land();if(s.st==='crash')return}return hop(r)}}
     for(const f of near(s.z))for(const r of f.r)if(s.z>r.z0+.4&&s.z<r.z1&&Math.abs(s.x-railX(r,s.z))<.6&&s.y-railY(r,s.z)<-.3){scrape(r,turn);s.still=s.soft=true}
     if(s.y<=H(s.x,s.z)){s.y=H(s.x,s.z);land()}
   }else{ // on a rail
@@ -2561,7 +2569,7 @@ function up(dir){
   return false}
 // The nearest rail running alongside, on the side asked for (1 is right, -1 is left).
 function beside(r,dir){let b=null;for(const f of near(s.z))for(const q of f.r){const g=q.u-r.u;if(q===r||Math.abs(g)>5.2||q.z0>s.z+s.vz*.3||q.z1<s.z+s.vz*.38+5||(dir&&Math.sign(g)!==-dir))continue;if(!b||Math.abs(g)<Math.abs(b.u-r.u))b=q}return b}
-function hop(r){s.st='rail';s.rail=r;s.wait=null;if(!s.keep)s.way=0;if(!s.keep)s.grind=s.shift=s.lip=s.told=s.hops=0;s.keep=false;s.wp=s.wy=0;s.yaw=wrap(2*s.yaw)/2;s.idle=0;thud(.3)}
+function hop(r){s.st='rail';s.rail=r;s.wait=null;if(!s.keep)s.way=0;if(!s.keep)s.grind=s.shift=s.lip=s.told=s.hops=0;s.keep=false;s.wp=s.wy=s.wr=0;s.roll=wrap(s.roll);s.yaw=wrap(2*s.yaw)/2;s.idle=0;thud(.3)}
 // ---- Picture ----
 let hot,coatM,vs=false,scene,cam,ren,sled,rider,ground,trees,coins,snow,sun,shade,reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;const made=new Map(),W=40,L=210;
 const M=(c,o)=>new THREE.MeshStandardMaterial({color:c,roughness:.75,...o});
@@ -2680,6 +2688,8 @@ let ac,wind;function audio(){if(ac||sound.mute)return;try{ac=new(self.AudioConte
 function tone(f0,f1,d,g,t){if(!ac||sound.mute)return;const o=ac.createOscillator(),v=ac.createGain(),n=ac.currentTime;o.type=t;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(f1,n+d);v.gain.setValueAtTime(g,n);v.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(v);v.connect(ac.destination);o.start();o.stop(n+d)}
 const beep=(f,d)=>tone(f,f*1.5,d,.08,'triangle'),thud=k=>tone(120,40,.2,.1+.25*k,'sine');
 function bang(){if(!ac||sound.mute)return;const n=ac.currentTime,b=ac.createBuffer(1,ac.sampleRate*1.6,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/ac.sampleRate*3.2);const q=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();q.buffer=b;f.type='lowpass';f.frequency.setValueAtTime(3800,n);f.frequency.exponentialRampToValueAtTime(120,n+1.2);g.gain.value=.55;q.connect(f);f.connect(g);g.connect(ac.destination);q.start();tone(110,28,.9,.5,'sine')}
+// Each new kind of trick in a jump rings a brighter chord than the one before.
+const chime=n=>{const root=523*2**([0,0,2,4,7,9,12,14,16,19,21][Math.min(10,n)]/12);(n<1?[1]:[1,1.26,1.5,2].concat(n>2?[2.52]:[],n>3?[3]:[])).forEach((m,i)=>setTimeout(()=>{tone(root*m,root*m*1.003,.45,.1,'triangle');tone(root*m*2,root*m*2,.25,.03,'sine')},i*48))};
 const bells=()=>{for(let i=0;i<14;i++)setTimeout(()=>{if(mode==='play')tone(2100+(i%2)*420,1900,.12,.05,'triangle')},i*170)},fanfare=()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,f*1.01,.35,.12,'triangle'),i*110));
 // ---- Screen and controls ----
 let popT=0,slow=false,cd=0;function pop(a,b){const p=$('pop');p.textContent=a;if(b){const e=document.createElement('small');e.textContent=b;p.append(e)}p.classList.remove('go');void p.offsetWidth;p.classList.add('go');popT=1.5}
@@ -2707,7 +2717,7 @@ function setNames(n){names=n;$('blab').textContent=pc()?'Hold '+n.go+' to boost'
 function tick(sec){acc=Math.min(acc+sec,.1);while(acc>=1/120&&mode==='play'){acc-=1/120;step(1/120);if(first&&s.flips&&s.st==='snow'){first=false;try{localStorage.setItem('bobflip-taught','1')}catch(e){}}}}
 function frame(now){requestAnimationFrame(frame);if(!root.offsetParent&&root.offsetWidth===0)return;const dt=Math.min(.05,(now-last)/1000||0);last=now;slow=!vs&&first&&s.st==='air'&&s.z<900;const n=names,P=pc();
   if(mode==='ready'){const a=Math.ceil(cd);cd-=dt;const b=Math.ceil(cd);if(b!==a&&b>0){pop(String(b),'');beep(440,.12)}if(cd<=0){mode='play';pop('Go!','');beep(880,.3)}}
-  if(mode==='play'){tick(dt*(s.st==='crash'&&s.boom>0&&s.crash>2.25?.35:slow?.6:1));if((popT-=dt)<0)$('pop').textContent='';$('hint').textContent=choosing()?choosing():!first?'':s.st==='air'?P?`Hold ${n.up} or ${n.dn} to flip, then let go`:'Drag up or down to flip, then let go':s.z<32?P?`Steer with ${n.l} and ${n.r}. Follow the coins`:'Drag to steer. Follow the coins':s.z>86&&s.z<112&&s.st==='snow'?P?`Let go of ${n.go} at the top!`:'Lift your finger at the top!':s.z<95?P?`Hold ${n.go} for speed and height`:'Tap fast for speed and height':s.st==='rail'?beside(s.rail,0)||coming(s.rail)?P?`${n.up} to hop to the pink rail`:'Flick up to hop to the pink rail':P?`${n.l} shifty, ${n.r} lipslide, ${n.up} jump off`:'Drag left: shifty. Right: lipslide. Flick up: jump off':near(s.z+12).some(f=>f.r.some(r=>s.z>r.z0-22&&s.z<r.z1-9))?P?`Press ${n.up} beside the rail to jump on`:'Tap beside the rail to jump on':''}
+  if(mode==='play'){tick(dt*(s.st==='crash'&&s.boom>0&&s.crash>2.25?.35:slow?.6:1));if((popT-=dt)<0)$('pop').textContent='';$('hint').textContent=pc()&&!document.hasFocus()?'Click the game to use the keys':choosing()?choosing():!first?'':s.st==='air'?P?`Hold ${n.up} ${n.dn} ${n.l} ${n.r} to flip, then let go. Mix them for combos`:'Drag any way to flip, then let go. Mix them for combos':s.z<32?P?`Steer with ${n.l} and ${n.r}. Follow the coins`:'Drag to steer. Follow the coins':s.z>86&&s.z<112&&s.st==='snow'?P?`Let go of ${n.go} at the top!`:'Lift your finger at the top!':s.z<95?P?`Hold ${n.go} for speed and height`:'Tap fast for speed and height':s.st==='rail'?beside(s.rail,0)||coming(s.rail)?P?`${n.up} to hop to the pink rail`:'Flick up to hop to the pink rail':P?`${n.l} shifty, ${n.r} lipslide, ${n.up} jump off`:'Drag left: shifty. Right: lipslide. Flick up: jump off':near(s.z+12).some(f=>f.r.some(r=>s.z>r.z0-22&&s.z<r.z1-9))?P?`Press ${n.up} beside the rail to jump on`:'Tap beside the rail to jump on':''}
   if(mode!=='pause')draw(dt*(mode==='play'&&s.boom>0&&s.crash>2.25?.35:1));$('fill').style.transform='scaleX('+s.boost.toFixed(3)+')';const k=[Math.floor(s.score),s.mult,s.lives].join();if(k!==shown){shown=k;$('score').textContent=s.score.toLocaleString();$('mult').textContent=s.mult>1?'×'+s.mult:'';if(!vs)$('lives').textContent=s.lives===1?'Last life':s.lives+' lives'}
   {const w=[[s.turbo,'Slide boost'],[s.cane,'Smash'],[s.dbl,'Double points'],[s.mag,'Magnet']].filter(q=>q[0]>0).map(q=>`<span>${q[1]} ${Math.ceil(q[0])}</span>`).join('');const u=path.length&&s.z>JZ(path.length-1)+LOCK?path[path.length-1]:-1,W=(u<0?'':`<span class="run" style="background:${RUNS[u].c}">${RUNS[u].n} run${RUNS[u].pay>1?' ×'+RUNS[u].pay:''}</span>`)+w;if(W!==powS){powS=W;$('pow').innerHTML=W}}
   if(mode==='play'){const i=(s.z-95)/110-.3,n=i<TREES?['Christmas trees',TREES]:i<PENG?['Penguins',PENG]:['Santa',i<SANTA?SANTA:SANTA+CYC*Math.ceil((i-SANTA)/CYC)],jz=JZ(Math.max(0,Math.ceil((s.z-LOCK-JZ(0))/SPAN))),ez=95+n[1]*110+30,z=Math.min(jz,ez),d=Math.max(0,Math.ceil((z-s.z)/10)*10),t=s.santa&&!s.santa.out?'Santa!':jz<ez?d?'Junction in '+d+' m':'Left or right? '+Math.max(0,Math.ceil((jz+LOCK-s.z)/10)*10)+' m to choose':n[0]+' in '+d+' m';if(t!==$('next').textContent)$('next').textContent=t}
@@ -2731,7 +2741,7 @@ const pauseAll=v=>{if(play&&play.kind!=='net')games.forEach(g=>g.pause(v))};
 const ONE={go:'Space',up:'↑',dn:'↓',l:'←',r:'→'},LEFT={go:'Space',up:'W',dn:'S',l:'A',r:'D'},RIGHT={go:'Enter',up:'↑',dn:'↓',l:'←',r:'→'};
 const K=(...a)=>a.map(k=>'<kbd>'+k+'</kbd>').join(''),dl=r=>r.map(q=>`<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('');
 function show(id){for(const p of['menu','lobby','split','done'])E(p).hidden=p!==id}
-function setTouch(v){touch=v;document.body.classList.toggle('touch',v);E('how').innerHTML=dl(v?[['Drag','Steer. In the air, flip and spin'],['Tap fast','Speed, and more height off kickers. Lift a held finger at the top of a kicker for a double boost'],['Flick up','Hop'],['Let go','Level out to land'],['Rails','Tap beside one to jump on. Drag left for a shifty, right for a lipslide, and hold it for a boost. Flick up to jump off, or across to another rail']]:[[K('←','→'),'Steer, or spin in the air'],[K('Space'),'Hold for speed and height. Let go at the top of a kicker for a double boost'],[K('↑'),'Jump on, off or between rails'],[K('←','→')+'on a rail','Shifty or lipslide. Hold a lipslide for a boost'],[K('↑','↓')+'in the air','Front flip or backflip'],['Let go','Level out to land'],[K('P','M','R','F'),'Pause, sound, restart, full screen']]);games.forEach(g=>g.setNames(play&&play.kind==='split'?g===games[0]?LEFT:RIGHT:ONE))}
+function setTouch(v){touch=v;document.body.classList.toggle('touch',v);E('how').innerHTML=dl(v?[['Drag','Steer. In the air, flip any way: front, back, sideways or diagonal. Link different flips for combos'],['Tap fast','Speed, and more height off kickers. Lift a held finger at the top of a kicker for a double boost'],['Flick up','Hop'],['Let go','Level out to land'],['Rails','Tap beside one to jump on. Drag left for a shifty, right for a lipslide, and hold it for a boost. Flick up to jump off, or across to another rail']]:[[K('←','→'),'Steer'],[K('Space'),'Hold for speed and height. Let go at the top of a kicker for a double boost'],[K('↑'),'Jump on, off or between rails'],[K('←','→')+'on a rail','Shifty or lipslide. Hold a lipslide for a boost'],[K('↑','↓','←','→')+'in the air','Flip any way, or hold two for a diagonal. Link different flips for combos'],['Let go','Level out to land'],[K('P','M','R','F'),'Pause, sound, restart, full screen']]);games.forEach(g=>g.setNames(play&&play.kind==='split'?g===games[0]?LEFT:RIGHT:ONE))}
 const layout=n=>{if(n===2)game(1);E('stage').classList.toggle('two',n===2);if(games[1]){games[1].root.hidden=n!==2;if(n!==2)games[1].stop()}};
 function blurAll(){document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}
 function single(){blurAll();layout(1);play={kind:'one'};show('');games[0].others.clear();games[0].setNames(ONE);games[0].start()}
@@ -2809,13 +2819,15 @@ E('name').oninput=e=>{myName=str(e.target.value)==='Player'?'':str(e.target.valu
 // Who owns which key.
 const MAPS={one:{ArrowLeft:[0,'left'],ArrowRight:[0,'right'],ArrowUp:[0,'up'],ArrowDown:[0,'down'],Space:[0,'boost'],KeyA:[0,'left'],KeyD:[0,'right'],KeyW:[0,'up'],KeyS:[0,'down']},
   split:{KeyA:[0,'left'],KeyD:[0,'right'],KeyW:[0,'up'],KeyS:[0,'down'],Space:[0,'boost'],ArrowLeft:[1,'left'],ArrowRight:[1,'right'],ArrowUp:[1,'up'],ArrowDown:[1,'down'],Enter:[1,'boost'],NumpadEnter:[1,'boost'],Slash:[1,'boost']}};
-for(const t of['keydown','keyup'])addEventListener(t,e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;const d=t==='keydown',on=play&&play.kind!=='over';
-  if(d&&!e.repeat&&e.code==='KeyM')return toggleSound();if(d&&!e.repeat&&e.code==='KeyF')return fullScreen();if(!on){if(d&&e.code==='Enter'&&e.target.tagName!=='BUTTON'){if(!E('menu').hidden)single();else if(!E('done').hidden)E('again').click()}return}
-  if(d&&!e.repeat&&(e.code==='KeyP'||e.code==='Escape'))return pauseAll();if(d&&!e.repeat&&e.code==='KeyR'&&play.kind==='one')return single();
-  const m=MAPS[play.kind==='split'?'split':'one'][e.code];if(!m)return;e.preventDefault();if(d&&touch)setTouch(false);games[m[0]].key(m[1],d,e.repeat)});
+// Some browsers and keyboards leave out the key's code, so work it out from the key itself.
+const codeOf=e=>{if(e.code&&e.code!=='Unidentified')return e.code;const k=e.key||'';return{' ':'Space',Spacebar:'Space',Left:'ArrowLeft',Right:'ArrowRight',Up:'ArrowUp',Down:'ArrowDown','/':'Slash',Esc:'Escape'}[k]||(/^[a-z]$/i.test(k)?'Key'+k.toUpperCase():k)};
+for(const t of['keydown','keyup'])addEventListener(t,e=>{const d=t==='keydown',on=play&&play.kind!=='over',code=codeOf(e);if(d&&(e.ctrlKey||e.metaKey||e.altKey)||!on&&e.target.tagName==='INPUT')return;if(on&&e.target.tagName==='INPUT')e.target.blur();
+  if(d&&!e.repeat&&code==='KeyM')return toggleSound();if(d&&!e.repeat&&code==='KeyF')return fullScreen();if(!on){if(d&&code==='Enter'&&e.target.tagName!=='BUTTON'){if(!E('menu').hidden)single();else if(!E('done').hidden)E('again').click()}return}
+  if(d&&!e.repeat&&(code==='KeyP'||code==='Escape'))return pauseAll();if(d&&!e.repeat&&code==='KeyR'&&play.kind==='one')return single();
+  const m=MAPS[play.kind==='split'?'split':'one'][code];if(!m)return;e.preventDefault();if(d&&touch)setTouch(false);games[m[0]].key(m[1],d,e.repeat)},true);
 addEventListener('blur',()=>games.forEach(g=>g.release()));document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseAll(true)});
-addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touch)setTouch(true)},true);
-try{game(0);setTouch(touch);E('keys').innerHTML='<div><b>Player 1, left</b><dl>'+dl([[K('A','D'),'Steer or spin'],[K('Space'),'Boost'],[K('W'),'Jump on, off or between rails'],[K('W','S'),'Flip in the air']])+'</dl></div><div><b>Player 2, right</b><dl>'+dl([[K('←','→'),'Steer or spin'],[K('Enter')+'or'+' '+K('/'),'Boost'],[K('↑'),'Jump on, off or between rails'],[K('↑','↓'),'Flip in the air']])+'</dl></div>';home();requestAnimationFrame(every);if(fromLink())lobby()}
+addEventListener('pointerdown',e=>{if(!document.hasFocus())self.focus();if(e.pointerType==='touch'&&!touch)setTouch(true)},true);
+try{game(0);setTouch(touch);E('keys').innerHTML='<div><b>Player 1, left</b><dl>'+dl([[K('A','D'),'Steer'],[K('Space'),'Boost'],[K('W'),'Jump on, off or between rails'],[K('W','S','A','D'),'Flip in the air']])+'</dl></div><div><b>Player 2, right</b><dl>'+dl([[K('←','→'),'Steer'],[K('Enter')+'or'+' '+K('/'),'Boost'],[K('↑'),'Jump on, off or between rails'],[K('↑','↓','←','→'),'Flip in the air']])+'</dl></div>';home();requestAnimationFrame(every);if(fromLink())lobby()}
 catch(e){console.error(e);show('menu');E('best').textContent='This device can’t show 3D here. Try another browser.';for(const b of['b1','b2','bn'])E(b).hidden=true}
 if(location.hash==='#test')self.X={games,get play(){return play},single,split,lobby,race,net,people};
 }</script></body></html>
