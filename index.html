@@ -3077,9 +3077,9 @@ return{root,others,watch,get spy(){return spy},get finished(){return s.done&&mod
 // ==== Around the game: menus, two players on one screen, and matches between devices ====
 const E=i=>document.getElementById(i),COLORS=['#1fb7a6','#ffc21a','#ff5fa8','#3f8cff','#8bd43a','#f6f3ff','#ff8a1f','#a46bff'],MATCH=270;
 const LEVELS=[
-  {k:1,n:12,name:'First tracks',about:'Green or blue runs and a bobsleigh run',pair:[0,1],trees:99,peng:99,santa:[],ski:-1,spec:{bob:[9]},v:.95,sky:['#ff9d7a','#ffb99a']},
-  {k:2,n:18,name:'Cloud hopper',about:'Blue or red runs, a half-pipe, an ice tunnel, a crevasse and the giant ski jump',pair:[1,2],trees:4,peng:99,santa:[],ski:6,spec:{lake:[5],tube:[8],half:[10],gap:[15]},v:1,sky:['#86c5ff','#d3e9ff']},
-  {k:3,n:23,name:'Penguin pass',about:'Blue or red runs, penguins, a ski jump and Santa',pair:[1,2],trees:1,peng:4,santa:[17],ski:10,spec:{bob:[5],gap:[8],tube:[14],half:[19],lake:[21]},v:1.02,sky:['#ff86ad','#ffc0cf']},
+  {k:1,n:12,name:'First tracks',about:'Green or blue runs, a frozen lake and a bobsleigh run',pair:[0,1],trees:99,peng:99,santa:[],ski:-1,spec:{lake:[5],bob:[9]},v:.95,sky:['#ff9d7a','#ffb99a']},
+  {k:2,n:18,name:'Pipe dream',about:'Blue or red runs, Christmas trees, a half-pipe, an ice tunnel and a crevasse',pair:[1,2],trees:4,peng:99,santa:[],ski:-1,spec:{half:[6],tube:[10],gap:[15]},v:1,sky:['#86c5ff','#d3e9ff']},
+  {k:3,n:23,name:'Penguin pass',about:'Blue or red runs, penguins, Santa, and the giant ski jump up to the clouds',pair:[1,2],trees:1,peng:4,santa:[17],ski:10,spec:{bob:[5],gap:[8],tube:[14],half:[19],lake:[21]},v:1.02,sky:['#ff86ad','#ffc0cf']},
   {k:4,n:28,name:'Santa’s revenge',about:'Red or black runs, an avalanche, a ski jump, and Santa twice',pair:[2,3],trees:1,peng:2,santa:[7,17],ski:20,spec:{gap:[5],half:[9],lake:[11],tube:[21],bob:[25]},av:[14],v:1.04,sky:['#7a63d2','#b3a4ea']},
   {k:5,n:34,name:'Midnight black',about:'Red or black runs, faster, with everything at once. Everyone flies to the clouds',pair:[2,3],trees:0,peng:1,santa:[7,17,27],lap:1,ski:20,spec:{tube:[5,29],bob:[9],gap:[11,15],lake:[18],half:[24]},av:[30],sure:true,v:1.1,sky:['#20205a','#4a4a92']}];
 let touch=!matchMedia('(hover:hover) and (pointer:fine)').matches,pick=0;const pc=()=>!touch,sound={mute:false},load=k=>{try{return localStorage.getItem(k)}catch(e){return null}},save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
