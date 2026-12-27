@@ -2422,7 +2422,7 @@ function feat(i){
   if(memo.has(i))return memo.get(i);const z=95+i*110,r=rnd(i+.3),u=(rnd(i+.7)-.5)*7,f={z,k:[],r:[]},slim=Math.max(.68,1-i*.014),big=RUNS[level(i)].kick;
   if(i>=lv.n){memo.set(i,f);return f}
   {const q=specAt(i);if(q){if(q.i===i){f.spec=q;if(q.k==='gap')f.k.push({u:0,z:z+10,L:10,H:2.9,w:19,gap:true})}memo.set(i,f);return f}}
-  if(santaAt(i)||railPark(i-1)||quiet(i)){if(quiet(i)&&!santaAt(i)){f.k.push({u:0,z:z+4,L:6,H:.75,w:2.6});f.r.push({u:0,z0:z+10,z1:z+90})}memo.set(i,f);return f} // a junction has one rail, down the middle of whichever side you're on
+  if(santaAt(i)||railPark(i-1)||quiet(i)){if(quiet(i)&&!santaAt(i)){f.k.push({u:0,z:z+4,L:6,H:.75,w:2.6});f.r.push({u:0,z0:z+10,z1:z+70})}memo.set(i,f);return f} // a junction has one rail, down the middle of whichever side you're on
   const K=(u,z,L,H,w)=>f.k.push({u,z,L,H:H<1?H:H*big,w:H<1?w:w*slim}),R=(u,z,len,bare)=>{if(!bare)K(u,z-6,6,.75,2.6);f.r.push({u,z0:z,z1:z+len})};
   if(ski(i)&&lv.sure){f.k.push({u:0,z,L:60,H:20,w:9,ski:true});memo.set(i,f);return f}
   if(ski(i)){const q=rnd(i+.2)<.5?-1:1;f.k.push({u:q*5.4,z,L:60,H:20,w:5.4,ski:true});R(-q*3.4,z+8,44);memo.set(i,f);return f}
@@ -2436,9 +2436,9 @@ function feat(i){
   else if(i%2)R(u,z,r<.24?60+10*rnd(i):26+20*rnd(i));
   else r<.4?K(u,z,9,2.8,6):r<.7?(K(-3.6,z,8,2.2,5),K(3.6,z,10,3.7,4.5)):K(u,z,11,4,6);
   // Some kickers have a rail in the landing: fly straight onto it for a transfer.
-  if(i>3&&i%2===0&&f.k.length===1&&!santaAt(i+1)&&rnd(i+.52)<.6)R(f.k[0].u,z+58,34,true);
+  if(i>3&&i%2===0&&f.k.length===1&&!santaAt(i+1)&&rnd(i+.52)<.6)R(f.k[0].u,z+56,20,true);
   // Some rails have a kicker beside them near the end: jump off sideways onto it.
-  if(i>4&&i%2&&i+2<lv.n&&!specAt(i+1)&&(f.r.length===1||f.r.length===2)&&!railPark(i)&&!junc(i+1)&&!santaAt(i+1)&&rnd(i+.83)<.65){const us=f.r.map(r=>r.u),q=us.reduce((a,b)=>a+b)>0?-1:1,o=f.r.find(r=>r.u===(q<0?Math.min(...us):Math.max(...us)));K(o.u+q*4.5,o.z1-17,9,2.7,4.4);f.k[f.k.length-1].side=true}
+  if(i>4&&i%2&&i+2<lv.n&&!specAt(i+1)&&(f.r.length===1||f.r.length===2)&&!railPark(i)&&!junc(i+1)&&!santaAt(i+1)&&rnd(i+.83)<.65){const us=f.r.map(r=>r.u),q=us.reduce((a,b)=>a+b)>0?-1:1,o=f.r.find(r=>r.u===(q<0?Math.min(...us):Math.max(...us)));if(o.z1-o.z0>=42){K(o.u+q*4.5,o.z1-32,9,2.7,4.4);f.k[f.k.length-1].side=true}}
   memo.set(i,f);return f}
 const near=z=>{const i=Math.floor((z-95)/110);return[i-1,i,i+1].filter(i=>i>=0).map(feat)};
 const kick=(x,z)=>{let h=0;for(const f of near(z))for(const k of f.k){const d=z-k.z;if(d>=0&&d<=k.L&&Math.abs(x-mid(z)-k.u)<k.w/2)h=Math.max(h,k.H<1?k.H*d/k.L:k.H*(d/k.L)**2)}return h};
@@ -2592,7 +2592,7 @@ function place(z,u){const at=q=>Math.floor((q-95)/110),i=Math.max(0,at(z)),end=f
   const there=have.find(h=>!h.low&&Math.abs(h.u-u)<h.w+1.6&&z>h.a+2&&z<h.b-(h.rail?8:1));if(there){s.aim={u:there.u};return}
   const room=!perk(3)&&!s.from.q.drop&&rnd(Math.round(z))<.45&&z+130<end&&[60,90,130].every(d=>forkAt(z+d)<0&&!santaAt(at(z+d))&&!ski(at(z+d)));
   for(const kk of room?[true,false]:[false])for(const d of[0,-2.4,2.4,-4.2,4.2]){const c=u+d;if(Math.abs(c)>6)continue;let a=z-(kk?10:9),b=kk?z+4:Math.min(z+32,end),ok=true;
-    for(const h of have){if(Math.abs(h.u-c)>h.w+(kk?3.2:0)||h.b<a-2||h.a>b+5)continue;if(kk||h.a<=z&&h.b>=z)ok=false;else if(h.a>z)b=Math.min(b,h.a-5);else a=Math.max(a,h.b+2)}
+    for(const h of have){const lead=h.rail?6:32;if(Math.abs(h.u-c)>h.w+(kk?3.2:h.rail?0:1.5)||h.b<a-(kk&&h.rail?32:2)||h.a>b+(kk?5:lead))continue;if(kk||h.a<=z&&h.b>=z)ok=false;else if(h.a>z)b=Math.min(b,h.a-lead);else a=Math.max(a,h.b+2)}
     if(!ok||!kk&&(a>z-4||b<z+11))continue;
     const f=kk?{k:[{u:c,z:a,L:b-a,H:3.4,w:6.4,drop:true}],r:[]}:{k:[],r:[{u:c,z0:a,z1:b}]},F=feat(i);F.k.push(...f.k);F.r.push(...f.r);
     // Anyone standing there shuffles out of the way.
@@ -3077,8 +3077,8 @@ return{root,others,watch,get spy(){return spy},get finished(){return s.done&&mod
 // ==== Around the game: menus, two players on one screen, and matches between devices ====
 const E=i=>document.getElementById(i),COLORS=['#1fb7a6','#ffc21a','#ff5fa8','#3f8cff','#8bd43a','#f6f3ff','#ff8a1f','#a46bff'],MATCH=270;
 const LEVELS=[
-  {k:1,n:12,name:'First tracks',about:'Green or blue runs, a half-pipe and a bobsleigh run',pair:[0,1],trees:99,peng:99,santa:[],ski:-1,spec:{half:[5],bob:[9]},v:.95,sky:['#ff9d7a','#ffb99a']},
-  {k:2,n:18,name:'Cloud hopper',about:'Blue or red runs, an ice tunnel, a crevasse and the giant ski jump',pair:[1,2],trees:4,peng:99,santa:[],ski:6,spec:{lake:[5],tube:[8],half:[10],gap:[15]},v:1,sky:['#86c5ff','#d3e9ff']},
+  {k:1,n:12,name:'First tracks',about:'Green or blue runs and a bobsleigh run',pair:[0,1],trees:99,peng:99,santa:[],ski:-1,spec:{bob:[9]},v:.95,sky:['#ff9d7a','#ffb99a']},
+  {k:2,n:18,name:'Cloud hopper',about:'Blue or red runs, a half-pipe, an ice tunnel, a crevasse and the giant ski jump',pair:[1,2],trees:4,peng:99,santa:[],ski:6,spec:{lake:[5],tube:[8],half:[10],gap:[15]},v:1,sky:['#86c5ff','#d3e9ff']},
   {k:3,n:23,name:'Penguin pass',about:'Blue or red runs, penguins, a ski jump and Santa',pair:[1,2],trees:1,peng:4,santa:[17],ski:10,spec:{bob:[5],gap:[8],tube:[14],half:[19],lake:[21]},v:1.02,sky:['#ff86ad','#ffc0cf']},
   {k:4,n:28,name:'Santa’s revenge',about:'Red or black runs, an avalanche, a ski jump, and Santa twice',pair:[2,3],trees:1,peng:2,santa:[7,17],ski:20,spec:{gap:[5],half:[9],lake:[11],tube:[21],bob:[25]},av:[14],v:1.04,sky:['#7a63d2','#b3a4ea']},
   {k:5,n:34,name:'Midnight black',about:'Red or black runs, faster, with everything at once. Everyone flies to the clouds',pair:[2,3],trees:0,peng:1,santa:[7,17,27],lap:1,ski:20,spec:{tube:[5,29],bob:[9],gap:[11,15],lake:[18],half:[24]},av:[30],sure:true,v:1.1,sky:['#20205a','#4a4a92']}];
