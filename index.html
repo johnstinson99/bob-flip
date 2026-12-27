@@ -2465,7 +2465,7 @@ const obsU=m=>(m.dx||0)+(m.kind==='peng'?m.u+m.A*Math.sin(s.t*m.w+m.ph):m.u),SIZ
 let s,mode='menu',first=true,redo=false;
 try{first=!localStorage.getItem('bobflip-taught')}catch(e){}
 const inp={x:0,y:0,hop:false,taps:[],boost:false,dir:0};
-function fresh(sd){memo.clear();path=[];seed=sd===undefined?Math.random()*1000:sd;s={x:0,y:base(0,5),z:5,vx:0,vy:-7,vz:18,st:'snow',pitch:Math.atan(T),yaw:0,roll:0,wp:0,wy:0,sky:null,fin:0,done:false,mist:0,skies:0,bail:false,glide:null,miss:null,mo:-1,motos:0,mi:0,mt:0,md:0,wasB:false,tl:9,soon:false,duck:false,lt:-9,hard:0,from:null,keep0:false,transfers:0,tp:0,tr:0,fp:0,fr:0,wr:0,chain:[],pend:0,air:0,rail:null,grind:0,slide:0,score:0,mult:1,idle:0,lives:3,crash:0,flips:0,rails:0,got:new Set(),wv:0,ct:-9,hp:null,lips:0,lipS:0,th:0,tw:0,wound:0,off:null,hi:0,gate:0,seenG:-1,gapd:-1,gust:-1,suck:-1,av:null,avd:-1,told2:-1,boost:0,boom:0,hit:null,t:0,santa:null,sdone:-1,want:null,jt:0,jf:null,said:0,dodged:0,locked:-1,forked:-1,mag:0,dbl:0,turbo:0,sl:0,slk:0,rel:-9,held:0,top0:null,cane:0,gifts:0,safe:0,top:0}}
+function fresh(sd){memo.clear();path=[];seed=sd===undefined?Math.random()*1000:sd;s={x:0,y:base(0,5),z:5,vx:0,vy:-7,vz:18,st:'snow',pitch:Math.atan(T),yaw:0,roll:0,wp:0,wy:0,sky:null,fin:0,done:false,mist:0,skies:0,bail:false,glide:null,miss:null,mo:-1,motos:0,mi:0,mt:0,md:0,wasB:false,tl:9,soon:false,duck:false,lt:-9,hard:0,from:null,keep0:false,transfers:0,tp:0,tr:0,fp:0,fr:0,wr:0,chain:[],pend:0,air:0,rail:null,grind:0,slide:0,score:0,mult:1,idle:0,lives:3,crash:0,flips:0,rails:0,got:new Set(),wv:0,ct:-9,hp:null,lips:0,lipS:0,th:0,tw:0,wound:0,off:null,hi:0,gate:0,seenG:-1,gapd:-1,gust:-1,suck:-1,down:false,av:null,avd:-1,told2:-1,boost:0,boom:0,hit:null,t:0,santa:null,sdone:-1,want:null,jt:0,jf:null,said:0,dodged:0,locked:-1,forked:-1,mag:0,dbl:0,turbo:0,sl:0,slk:0,rel:-9,held:0,top0:null,cane:0,gifts:0,safe:0,top:0}}
 const gp=()=>Math.atan(-(H(s.x,s.z+.3)-H(s.x,s.z-.3))/.6),bp=()=>hole(s.z-1)||hole(s.z+1)||hole(s.z)?Math.atan(tilt(s.z)):Math.atan(-(base(s.x,s.z+1)-base(s.x,s.z-1))/2);
 const two=()=>(s.dbl>0?2:1)*(runNow()&&s.z>JZ(path.length-1)+LOCK?runNow().pay:1);
 function award(name,pts){const p=Math.round(pts*s.mult*two()/10)*10;s.score+=p;pop(name,'+'+p.toLocaleString()+(s.mult>1?'  ×'+s.mult:''));s.mult=Math.min(10,s.mult+1);s.idle=0;beep(300+60*s.mult,.12)}
@@ -2606,7 +2606,7 @@ function place(z,u){const at=q=>Math.floor((q-95)/110),i=Math.max(0,at(z)),end=f
 const santaNear=()=>s.santa&&!s.santa.out&&s.santa.z-s.z<48&&s.santa.z-s.z>-9;
 function clearWay(dt){
   let z=0,u=0;const r=s.rail;s.tl=9;
-  const way=s.st==='air'&&!s.still?-inp.x*(s.duck?12:s.soon?9:1.4):0,rate=s.duck?14:s.soon?5:1.6,rel=s.vx-(mid(s.z+.5)-mid(s.z-.5))*s.vz;let u0=0;
+  const way=s.st==='air'&&(!s.still||s.duck)?-inp.x*(s.duck?16:s.soon?9:1.4):0,rate=s.duck?14:s.soon?5:1.6,rel=s.vx-(mid(s.z+.5)-mid(s.z-.5))*s.vz;let u0=0;
   const G1=GR*(perk(5)?.86:1);
   if(s.st==='air'){let t=0,y=s.y,v=s.vy;const big=specs().some(q=>q.k==='gap'&&q.z>s.z-25&&q.z<s.z+170);while(t<6){t+=.08;v-=G1*.08;y+=v*.08;z=s.z+s.vz*t;const x=s.x+way*t+(rel-way)*(1-Math.exp(-rate*t))/rate+mid(z)-mid(s.z);if(y<=(big?H(x,z):base(x,z))){u0=x-mid(z);s.tl=t;break}}
     if(!s.placed&&s.from&&s.from.n==='Kicker'&&s.air>.15&&s.tl<2.2&&s.air+s.tl>2.1){s.placed=true;place(z,u0)}
@@ -2673,6 +2673,9 @@ function step(dt){
   fork();const turn=(mid(s.z+.5)-mid(s.z-.5))*s.vz;
   slide(dt,V);if(s.st==='crash')return;
   {const q=tubeAt(s.z+45);if(q&&s.z<q.a&&s.st==='snow'){const w=2.2+(q.a-s.z)*.17,m=mid(s.z);if(Math.abs(s.x-m)>w){s.x=m+clamp(s.x-m,-w,w)}}}
+  // About to fly right over the giant ski jump? A headwind sets you down in front of it, with time to choose and to boost.
+  if(s.st==='air'&&!s.glide&&lv.ski>0&&!lv.sure&&!s.skies){const k=feat(lv.ski).k[0],z1=k.z-20;if(s.z>k.z-100&&s.z<z1){const t=Math.max(.04,(z1-s.z)/s.vz),g=grav(),floor=base(mid(z1),z1),at=s.y+s.vy*t-g*t*t/2;
+    if(s.down||at>floor+1.5){if(!s.down){s.down=true;pop('Headwind!','Down you come, ski jump ahead');popT=1.8;tone(700,180,.8,.08,'sine')}s.aim=null;s.vy+=((floor-.3-s.y)/t+g*t/2-s.vy)*Math.min(1,(t<.5?16:7)*dt)}}}
   // Too high to go in? The tunnel sucks you down into its mouth.
   if(s.st==='air'&&!s.glide)for(const q of specs())if(q.k==='tube'&&s.z>q.a-75&&s.z<q.a+2){const z1=q.a+3,t=Math.max(.04,(z1-s.z)/s.vz),g=grav(),floor=base(mid(z1),z1),at=s.y+s.vy*t-g*t*t/2;
     if(s.suck===q.i||at>floor+TR*2-2.2){if(s.suck!==q.i){s.suck=q.i;pop('Whoosh!','Sucked into the ice tunnel');popT=1.6;tone(900,160,.9,.1,'sine')}s.aim=null;const need=(floor+TR-s.y)/t+g*t/2;s.vy+=(need-s.vy)*Math.min(1,(t<.5?16:7)*dt);s.x+=(mid(s.z)-s.x)*Math.min(1,4*dt)}}
@@ -2693,7 +2696,7 @@ function step(dt){
     s.idle+=dt;if(s.idle>7&&s.mult>1){s.mult=1}
   }else if(s.st==='air'&&s.glide)return glide(dt);
   else if(s.st==='air'){
-    s.air+=dt;if(perk(3)&&!s.soft&&held())s.boost=Math.max(0,s.boost-dt*.32);s.vy-=grav()*dt;{const home=s.aim&&!s.duck&&(Math.abs(inp.x)<.3||s.hp&&s.still),pull=home?clamp((s.aim.u-s.x+mid(s.z))*3,-6,6):0;s.vx+=(turn+pull-(s.still?0:inp.x*(s.duck?12:s.soon?9:1.4))-s.vx)*Math.min(1,(s.duck?14:s.soon||home?5:1.6)*dt)};s.x+=s.vx*dt;s.z+=s.vz*dt;s.y+=s.vy*dt;if(s.hp&&chanAt(s.z)){const m=mid(s.z);s.x=clamp(s.x,m-7.9,m+7.9)}
+    s.air+=dt;if(perk(3)&&!s.soft&&held())s.boost=Math.max(0,s.boost-dt*.32);s.vy-=grav()*dt;{const home=s.aim&&!s.duck&&(Math.abs(inp.x)<.3||s.hp&&s.still),pull=home?clamp((s.aim.u-s.x+mid(s.z))*3,-6,6):0;s.vx+=(turn+pull-(s.still&&!s.duck?0:inp.x*(s.duck?16:s.soon?9:1.4))-s.vx)*Math.min(1,(s.duck?14:s.soon||home?5:1.6)*dt)};s.x+=s.vx*dt;s.z+=s.vz*dt;s.y+=s.vy*dt;if(s.hp&&chanAt(s.z)){const m=mid(s.z);s.x=clamp(s.x,m-7.9,m+7.9)}
     const high=s.y-H(s.x,s.z)>.7,flip=high&&s.tl>.42&&Math.abs(inp.y)>.12&&Math.abs(inp.y)>Math.abs(inp.x)*.5,duck=s.duck=!!santaNear(),soon=s.soon=(s.tl<.85||duck)&&Math.abs(wrap(s.roll))<1.7&&Math.abs(s.fr)<4.6,side=!soon&&!(s.still=s.still&&Math.abs(inp.x)>.1)&&high&&Math.abs(inp.x)>.25&&Math.abs(inp.x)>Math.abs(inp.y)*.7,g=bp();
     if(flip)s.wp+=(-inp.y*7.6-s.wp)*Math.min(1,9*dt);else{const e=wrap(s.pitch-g);s.wp=upright(e,s.wp,dt)}
     if(side)s.wr+=(inp.x*7.6-s.wr)*Math.min(1,9*dt);else{const e=wrap(s.roll-(soon&&!s.still?inp.x*.15:0));s.wr=upright(e,s.wr,dt)}
@@ -2729,8 +2732,8 @@ const TEAM=[0,2.4,4.8,7.2,10.6]; // Rudolph, three pairs, then the sleigh
 function sleigh(dt){
   if(!s.santa){const i=Math.floor((s.z+55-95)/110);if(santaAt(i)&&s.sdone<i&&s.z<95+i*110+20){const lap=lv.santa.indexOf(i)+(lv.lap||0);s.santa={i,lap,z:s.z+150,x:mid(s.z+150),y:base(mid(s.z+150),s.z+150)+7,vx:0,h:[],out:0};pop('Santa incoming!','Swerve at the last moment for 100,000');bells()}return}
   const q=s.santa;q.z-=(9+q.lap*1.5)*dt;const gap=q.z-s.z;
-  if(!q.out){const lock=Math.max(8.5,10.5-q.lap*.7);
-    if(gap>lock){const sway=gap>45?3.2*Math.sin(s.t*2.3):0,eta=Math.min(.5,gap/(s.vz+9)),us=s.x-mid(s.z),drift=s.vx-(mid(s.z+.5)-mid(s.z-.5))*s.vz,aim=clamp(us+drift*eta,Math.min(us,-13),Math.max(us,13)),tx=mid(q.z)+aim+sway,lim=13.5+q.lap;q.vx+=(clamp((tx-q.x)*7,-lim,lim)-q.vx)*Math.min(1,10*dt);const ty=base(q.x,q.z)+Math.max(gap>70?6*(gap-70)/80:0,s.y-base(s.x,s.z)-.6);q.y+=clamp(ty-q.y,-26*dt,16*dt)}else{q.vx+=((mid(q.z-1)-mid(q.z))*9-q.vx)*Math.min(1,9*dt);q.y+=clamp(base(q.x,q.z)+Math.max(0,s.y-base(s.x,s.z)-.6)-q.y,-22*dt,7*dt)}
+  if(!q.out){const fly=s.st==='air',lock=fly?17:11;
+    if(gap>lock){const sway=gap>45?3.2*Math.sin(s.t*2.3):0,eta=fly?0:Math.min(.12,gap/(s.vz+9)),us=s.x-mid(s.z),drift=s.vx-(mid(s.z+.5)-mid(s.z-.5))*s.vz,aim=clamp(us+drift*eta,Math.min(us,-13),Math.max(us,13)),tx=mid(q.z)+aim+sway,lim=fly?6.5+q.lap*.5:12;q.vx+=(clamp((tx-q.x)*7,-lim,lim)-q.vx)*Math.min(1,10*dt);const ty=base(q.x,q.z)+Math.max(gap>70?6*(gap-70)/80:0,s.y-base(s.x,s.z)-.6);q.y+=clamp(ty-q.y,-26*dt,16*dt)}else{q.vx+=((mid(q.z-1)-mid(q.z))*9-q.vx)*Math.min(1,9*dt);q.y+=clamp(base(q.x,q.z)+Math.max(0,s.y-base(s.x,s.z)-.6)-q.y,-22*dt,7*dt)}
   }else{q.out+=dt;q.y+=(6+q.out*16)*dt}
   q.x+=q.vx*dt;q.h.unshift([q.z,q.x-mid(q.z),q.y-base(q.x,q.z)]);if(q.h.length>400)q.h.pop();
   q.seg=TEAM.map(o=>{const z=q.z+o;let a=q.h[0];for(const h of q.h)if(h[0]<=z)a=h;else break;const x=mid(z)+a[1];return[x,base(x,z)+a[2],z]});
