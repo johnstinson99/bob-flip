@@ -1,6 +1,6 @@
 # Bob Flip
 
-A bobsleigh trick game for phones and PCs. Play alone, share one keyboard, or race on several devices by scanning a QR code.
+A bobsleigh trick game for phones and PCs. Play alone, or race on several devices by scanning a QR code.
 
 Play it at https://johnstinson99.github.io/bob-flip/
 
