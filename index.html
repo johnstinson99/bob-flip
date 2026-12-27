@@ -2465,7 +2465,7 @@ const obsU=m=>(m.dx||0)+(m.kind==='peng'?m.u+m.A*Math.sin(s.t*m.w+m.ph):m.u),SIZ
 let s,mode='menu',first=true,redo=false;
 try{first=!localStorage.getItem('bobflip-taught')}catch(e){}
 const inp={x:0,y:0,hop:false,taps:[],boost:false,dir:0};
-function fresh(sd){memo.clear();path=[];seed=sd===undefined?Math.random()*1000:sd;s={x:0,y:base(0,5),z:5,vx:0,vy:-7,vz:18,st:'snow',pitch:Math.atan(T),yaw:0,roll:0,wp:0,wy:0,sky:null,fin:0,done:false,mist:0,skies:0,bail:false,glide:null,miss:null,mo:-1,motos:0,mi:0,mt:0,md:0,wasB:false,tl:9,soon:false,duck:false,lt:-9,hard:0,from:null,keep0:false,transfers:0,tp:0,tr:0,fp:0,fr:0,wr:0,chain:[],pend:0,air:0,rail:null,grind:0,slide:0,score:0,mult:1,idle:0,lives:3,crash:0,flips:0,rails:0,got:new Set(),wv:0,ct:-9,hp:null,lips:0,lipS:0,th:0,tw:0,wound:0,off:null,hi:0,gate:0,seenG:-1,gapd:-1,gust:-1,av:null,avd:-1,told2:-1,boost:0,boom:0,hit:null,t:0,santa:null,sdone:-1,want:null,jt:0,jf:null,said:0,dodged:0,locked:-1,forked:-1,mag:0,dbl:0,turbo:0,sl:0,slk:0,rel:-9,held:0,top0:null,cane:0,gifts:0,safe:0,top:0}}
+function fresh(sd){memo.clear();path=[];seed=sd===undefined?Math.random()*1000:sd;s={x:0,y:base(0,5),z:5,vx:0,vy:-7,vz:18,st:'snow',pitch:Math.atan(T),yaw:0,roll:0,wp:0,wy:0,sky:null,fin:0,done:false,mist:0,skies:0,bail:false,glide:null,miss:null,mo:-1,motos:0,mi:0,mt:0,md:0,wasB:false,tl:9,soon:false,duck:false,lt:-9,hard:0,from:null,keep0:false,transfers:0,tp:0,tr:0,fp:0,fr:0,wr:0,chain:[],pend:0,air:0,rail:null,grind:0,slide:0,score:0,mult:1,idle:0,lives:3,crash:0,flips:0,rails:0,got:new Set(),wv:0,ct:-9,hp:null,lips:0,lipS:0,th:0,tw:0,wound:0,off:null,hi:0,gate:0,seenG:-1,gapd:-1,gust:-1,suck:-1,av:null,avd:-1,told2:-1,boost:0,boom:0,hit:null,t:0,santa:null,sdone:-1,want:null,jt:0,jf:null,said:0,dodged:0,locked:-1,forked:-1,mag:0,dbl:0,turbo:0,sl:0,slk:0,rel:-9,held:0,top0:null,cane:0,gifts:0,safe:0,top:0}}
 const gp=()=>Math.atan(-(H(s.x,s.z+.3)-H(s.x,s.z-.3))/.6),bp=()=>hole(s.z-1)||hole(s.z+1)||hole(s.z)?Math.atan(tilt(s.z)):Math.atan(-(base(s.x,s.z+1)-base(s.x,s.z-1))/2);
 const two=()=>(s.dbl>0?2:1)*(runNow()&&s.z>JZ(path.length-1)+LOCK?runNow().pay:1);
 function award(name,pts){const p=Math.round(pts*s.mult*two()/10)*10;s.score+=p;pop(name,'+'+p.toLocaleString()+(s.mult>1?'  ×'+s.mult:''));s.mult=Math.min(10,s.mult+1);s.idle=0;beep(300+60*s.mult,.12)}
@@ -2673,6 +2673,9 @@ function step(dt){
   fork();const turn=(mid(s.z+.5)-mid(s.z-.5))*s.vz;
   slide(dt,V);if(s.st==='crash')return;
   {const q=tubeAt(s.z+45);if(q&&s.z<q.a&&s.st==='snow'){const w=2.2+(q.a-s.z)*.17,m=mid(s.z);if(Math.abs(s.x-m)>w){s.x=m+clamp(s.x-m,-w,w)}}}
+  // Too high to go in? The tunnel sucks you down into its mouth.
+  if(s.st==='air'&&!s.glide)for(const q of specs())if(q.k==='tube'&&s.z>q.a-75&&s.z<q.a+2){const z1=q.a+3,t=Math.max(.04,(z1-s.z)/s.vz),g=grav(),floor=base(mid(z1),z1),at=s.y+s.vy*t-g*t*t/2;
+    if(s.suck===q.i||at>floor+TR*2-2.2){if(s.suck!==q.i){s.suck=q.i;pop('Whoosh!','Sucked into the ice tunnel');popT=1.6;tone(900,160,.9,.1,'sine')}s.aim=null;const need=(floor+TR-s.y)/t+g*t/2;s.vy+=(need-s.vy)*Math.min(1,(t<.5?16:7)*dt);s.x+=(mid(s.z)-s.x)*Math.min(1,4*dt)}}
   {const q=tubeAt(s.z);if(q&&(s.st==='snow'||s.st==='air'&&!s.glide)&&s.z<q.b-12&&s.y-base(mid(s.z),s.z)<TR*2-1)enterTube(q)}
   const ch=s.st==='snow'?chanAt(s.z):null,ice=!!inSpec(s.z,'lake');
   if(s.st==='tube')tubeStep(dt,tubeAt(s.z)||{b:s.z},V);else if(ch)chanStep(dt,ch,V,turn);
